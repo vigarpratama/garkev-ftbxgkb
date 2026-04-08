@@ -1,0 +1,3397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GarkevStudio – Photobox</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=UnifrakturMaguntia&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300;1,600&family=Noto+Serif+JP:wght@300;400;700&family=Dancing+Script:wght@600;700&family=Oswald:wght@400;700&family=Roboto+Condensed:ital,wght@0,400;0,700;1,400&family=Anton&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* ═══════════════════ RESET & BASE ═══════════════════ */
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;
+  padding:20px 16px 60px;
+  font-family:'Libre Baskerville',serif;
+  background:#1e1b18;
+  transition:background .5s;
+}
+
+/* ═══════════════════ APP HEADER ═══════════════════ */
+.app-header{text-align:center;margin-bottom:18px;}
+.app-title{
+  font-family:'UnifrakturMaguntia',cursive;
+  font-size:38px;color:#f5f0e8;
+  text-shadow:2px 2px 12px rgba(0,0,0,.7);
+  line-height:1;
+}
+.app-sub{
+  font-size:9px;color:#887870;
+  letter-spacing:.22em;text-transform:uppercase;margin-top:4px;
+}
+
+/* ═══════════════════ THEME SELECTOR ═══════════════════ */
+.theme-picker{
+  display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+  margin-bottom:20px;
+}
+.theme-btn{
+  padding:8px 16px;border:2px solid #444;background:transparent;
+  color:#ccc;cursor:pointer;border-radius:3px;
+  font-family:'Libre Baskerville',serif;font-size:11px;
+  letter-spacing:.06em;transition:all .25s;
+}
+.theme-btn:hover{border-color:#aaa;color:#fff;}
+.theme-btn.active{background:#fff;color:#111;border-color:#fff;font-weight:700;}
+
+/* ═══════════════════ CAMERA PANEL ═══════════════════ */
+#camera-panel{
+  width:100%;max-width:700px;
+  background:#111;border:2px solid #333;
+  border-radius:4px;padding:14px;margin-bottom:20px;
+}
+.cam-wrap{
+  position:relative;width:100%;aspect-ratio:16/9;
+  background:#0a0a0a;overflow:hidden;border:1px solid #333;
+}
+#video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;}
+#cam-off{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;color:#444;gap:10px;
+}
+#cam-off span{font-size:46px;}
+#cam-off p{font-size:11px;font-style:italic;letter-spacing:.05em;}
+
+/* countdown overlay */
+#countdown-overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:rgba(0,0,0,.38);pointer-events:none;
+  opacity:0;transition:opacity .3s;
+}
+#countdown-overlay.active{opacity:1;}
+#countdown-num{
+  font-family:'Playfair Display',serif;font-size:120px;font-weight:900;
+  color:#fff;line-height:1;text-shadow:0 0 50px rgba(255,255,255,.5);
+  animation:pulse-num 1s ease-out;
+}
+@keyframes pulse-num{
+  0%{transform:scale(1.5);opacity:0;}
+  40%{opacity:1;}100%{transform:scale(1);opacity:1;}
+}
+#shot-label{
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:17px;color:#f5f0e8;margin-top:8px;letter-spacing:.1em;
+}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .05s;}
+#flash.bang{opacity:1;transition:none;}
+
+/* dots */
+.shot-strip{display:flex;gap:8px;margin-top:10px;justify-content:center;}
+.shot-dot{width:28px;height:8px;background:#2a2a2a;border-radius:2px;transition:background .3s;}
+.shot-dot.done{background:#c0392b;}
+.shot-dot.active{background:#f0c040;animation:blink .5s infinite alternate;}
+@keyframes blink{from{opacity:.4}to{opacity:1}}
+
+/* controls */
+.controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:center;}
+.btn{
+  padding:10px 20px;border:none;cursor:pointer;
+  font-family:'Libre Baskerville',serif;font-size:11px;
+  letter-spacing:.1em;text-transform:uppercase;
+  transition:all .2s;border-radius:2px;
+}
+.btn-primary{background:#c0392b;color:#fff;border:2px solid #922b21;}
+.btn-primary:hover{background:#922b21;}
+.btn-secondary{background:transparent;color:#ccc;border:2px solid #444;}
+.btn-secondary:hover{border-color:#aaa;color:#fff;}
+.btn-download{
+  background:#27ae60;color:#fff;border:2px solid #1e8449;
+  font-size:13px;padding:12px 28px;
+}
+.btn-download:hover{background:#1e8449;}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+
+.ctrl-wrap{display:flex;align-items:center;gap:8px;color:#888;font-size:11px;letter-spacing:.06em;}
+.ctrl-wrap select{
+  background:#1e1b18;color:#ddd;border:1px solid #444;
+  padding:6px 10px;font-family:'Libre Baskerville',serif;font-size:11px;
+  cursor:pointer;border-radius:2px;
+}
+#status-msg{
+  text-align:center;margin-top:10px;font-size:11px;color:#888;
+  font-style:italic;letter-spacing:.05em;min-height:18px;
+}
+
+/* ═══════════════════ RESULT SECTION ═══════════════════ */
+#result-section{display:none;flex-direction:column;align-items:center;gap:16px;width:100%;}
+#result-section.visible{display:flex;}
+.result-label{font-family:'IM Fell English',serif;font-style:italic;color:#888;font-size:13px;letter-spacing:.12em;}
+
+/* ═══════════════════ SESSION BADGE ═══════════════════ */
+.session-badge{
+  display:none;align-items:center;gap:6px;
+  background:#2a2520;border:1px solid #444;border-radius:20px;
+  padding:4px 14px;font-size:10px;color:#ccc;letter-spacing:.06em;
+  margin-bottom:10px;
+}
+.session-badge.visible{display:inline-flex;}
+.session-badge .badge-count{
+  background:#c0392b;color:#fff;border-radius:50%;
+  width:18px;height:18px;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;
+}
+
+/* ═══════════════════ POST-SESSION CONTROLS ═══════════════════ */
+#post-session-controls{display:none;gap:10px;margin-top:4px;flex-wrap:wrap;justify-content:center;}
+#post-session-controls.visible{display:flex;}
+.btn-continue{background:#2c5f2e;color:#fff;border:2px solid #1e3d20;}
+.btn-continue:hover{background:#1e3d20;}
+.btn-finish{background:#7d3c98;color:#fff;border:2px solid #5b2c6f;}
+.btn-finish:hover{background:#5b2c6f;}
+
+/* ═══════════════════ GALERI AKHIR ═══════════════════ */
+#gallery-section{display:none;flex-direction:column;align-items:center;gap:20px;width:100%;max-width:960px;}
+#gallery-section.visible{display:flex;}
+
+.gallery-header{text-align:center;}
+.gallery-title{font-family:'UnifrakturMaguntia',cursive;font-size:30px;color:#f5f0e8;margin-bottom:4px;}
+.gallery-sub{font-size:10px;color:#887870;letter-spacing:.2em;text-transform:uppercase;}
+
+.gallery-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;width:100%;
+}
+.gallery-card{
+  background:#111;border:1px solid #2a2a2a;border-radius:4px;
+  overflow:hidden;transition:border-color .2s;
+}
+.gallery-card:hover{border-color:#555;}
+
+.gallery-card-header{
+  background:#0a0a0a;padding:8px 12px;
+  display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid #1a1a1a;
+}
+.gallery-card-label{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:#555;}
+.gallery-card-time{font-family:'Playfair Display',serif;font-size:11px;color:#666;}
+
+.gallery-card-preview{
+  position:relative;width:100%;min-height:160px;
+  background:#0a0a0a;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.gallery-card-preview canvas{width:100%;height:auto;display:block;}
+.gallery-card-preview img{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:16/9;}
+.gallery-card-loading{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;color:#444;gap:8px;font-size:9px;
+  letter-spacing:.1em;text-transform:uppercase;
+}
+.gallery-spinner{
+  width:22px;height:22px;border:2px solid #222;border-top-color:#666;
+  border-radius:50%;animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.gallery-card-actions{
+  padding:10px 12px;display:flex;gap:8px;border-top:1px solid #1a1a1a;
+}
+.btn-card-dl{
+  flex:1;padding:8px;background:#27ae60;color:#fff;border:none;
+  cursor:pointer;font-family:'Libre Baskerville',serif;font-size:10px;
+  letter-spacing:.08em;text-transform:uppercase;border-radius:2px;
+  transition:background .2s;
+}
+.btn-card-dl:hover{background:#1e8449;}
+.btn-card-wa{
+  flex:1;padding:8px;background:#25d366;color:#fff;border:none;
+  cursor:pointer;font-family:'Libre Baskerville',serif;font-size:10px;
+  letter-spacing:.08em;text-transform:uppercase;border-radius:2px;
+  transition:background .2s;
+}
+.btn-card-wa:hover{background:#1da851;}
+.btn-card-dl:disabled,.btn-card-wa:disabled{opacity:.4;cursor:not-allowed;}
+
+.gallery-footer-actions{
+  display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:4px;
+}
+@media(max-width:600px){.gallery-grid{grid-template-columns:1fr;}}
+
+/* ════════════════════════════════════════════════════════
+   TEMA 0 – POLOSAN (tanpa tema)
+════════════════════════════════════════════════════════ */
+#t-polosan{
+  width:700px;
+  background:#111;
+  padding:16px;
+  position:relative;
+  font-family:'Libre Baskerville',serif;
+}
+.po-header{text-align:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #2a2a2a;}
+.po-studio{font-family:'UnifrakturMaguntia',cursive;font-size:22px;color:#888;letter-spacing:.08em;}
+.po-sub{font-size:8px;color:#444;letter-spacing:.2em;text-transform:uppercase;margin-top:2px;}
+.po-grid{display:flex;flex-direction:column;gap:10px;}
+.po-photo{width:100%;height:520px;background:#1a1a1a;overflow:hidden;position:relative;border:1px solid #222;}
+.po-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+.po-num{position:absolute;top:8px;left:8px;font-family:'Playfair Display',serif;font-size:12px;font-weight:700;color:#555;background:rgba(0,0,0,.6);padding:2px 7px;border:1px solid #333;}
+.po-footer{margin-top:12px;border-top:1px solid #2a2a2a;padding-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:8px;letter-spacing:.15em;text-transform:uppercase;color:#444;}
+.po-footer-mid{font-family:'UnifrakturMaguntia',cursive;font-size:16px;color:#555;letter-spacing:.06em;text-transform:none;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA KORAN: BANDAR GRISSE
+   Layout: Headline tengah besar, lalu foto utama kiri besar + kolom teks kanan
+════════════════════════════════════════════════════════ */
+#t-bandargrisse{
+  width:700px;background:#f2ead8;color:#1a1208;
+  padding:18px 22px 24px;border:3px double #1a1208;
+  font-family:'Libre Baskerville',serif;position:relative;
+}
+#t-bandargrisse::before{
+  content:'';position:absolute;inset:6px;border:1px solid #1a1208;pointer-events:none;
+}
+#t-bandargrisse>*{position:relative;z-index:1;}
+.bg-top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1a1208;padding-bottom:4px;margin-bottom:4px;font-size:8.5px;font-family:'IM Fell English',serif;font-style:italic;}
+.bg-mastname{font-family:'UnifrakturMaguntia',cursive;font-size:44px;text-align:center;line-height:1;letter-spacing:.02em;color:#1a1208;padding:4px 0 2px;}
+.bg-sub{font-size:8px;text-align:center;letter-spacing:.18em;text-transform:uppercase;border-top:1px solid #1a1208;border-bottom:2px solid #1a1208;padding:3px;margin-bottom:8px;background:#1a1208;color:#f2ead8;}
+.bg-headline{font-family:'Playfair Display',serif;font-size:52px;font-weight:900;text-align:center;text-transform:uppercase;line-height:.95;margin-bottom:8px;border-bottom:2px solid #1a1208;padding-bottom:8px;}
+/* Split layout: foto kiri 60%, kolom teks kanan 40% */
+.bg-split{display:grid;grid-template-columns:3fr 2fr;gap:0;border:1.5px solid #1a1208;margin-bottom:10px;}
+.bg-photo-main{width:100%;height:420px;background:#ddd;border-right:1.5px solid #1a1208;overflow:hidden;position:relative;}
+.bg-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(20%) contrast(1.05);}
+/* Kolom kanan dari split */
+.bg-right-stack{display:flex;flex-direction:column;}
+.bg-photo-sm{width:100%;height:210px;background:#ede7d5;border:none;border-bottom:1px solid #1a1208;overflow:hidden;position:relative;}
+.bg-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(20%) contrast(1.05);}
+.bg-center-box{flex:1;border:none;padding:8px;text-align:center;background:rgba(255,255,255,.3);display:flex;flex-direction:column;justify-content:center;}
+.bg-center-box .bc-name{font-family:'UnifrakturMaguntia',cursive;font-size:22px;line-height:1;margin-bottom:3px;}
+.bg-center-box p{font-size:7px;color:#5a4030;line-height:1.5;}
+/* Baris kolom teks 3-kolom bawah */
+.bg-cols{display:grid;grid-template-columns:1fr 1.2fr 1fr;border:1px solid #1a1208;margin-bottom:8px;}
+.bg-col{padding:7px 9px;border-right:1px solid #1a1208;font-size:7.8px;line-height:1.55;text-align:justify;}
+.bg-col:last-child{border-right:none;}
+.bg-footer{border-top:3px double #1a1208;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#4a4030;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA KORAN: ALUN-ALUN GRESIK
+   Layout: Foto utama penuh lebar, lalu 2 foto kecil horizontal + teks di bawah
+════════════════════════════════════════════════════════ */
+#t-alunalun{
+  width:700px;background:#faf5ec;color:#18140a;
+  padding:18px 22px 24px;border:2px solid #18140a;
+  font-family:'Libre Baskerville',serif;position:relative;
+}
+#t-alunalun::before{
+  content:'';position:absolute;inset:0;opacity:.3;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23faf5ec'/%3E%3Crect width='1' height='1' fill='%23d8caa4' opacity='.6'/%3E%3C/svg%3E");
+}
+#t-alunalun>*{position:relative;z-index:1;}
+.aa-ornament-bar{text-align:center;font-size:13px;letter-spacing:.3em;color:#8a6a30;border-top:2px solid #18140a;border-bottom:1px solid #18140a;padding:3px 0;margin-bottom:3px;}
+.aa-mastname{font-family:'UnifrakturMaguntia',cursive;font-size:42px;text-align:center;line-height:1;color:#18140a;padding:4px 0 2px;}
+.aa-kicker{display:flex;justify-content:space-between;font-size:8px;border-top:1px solid #18140a;border-bottom:3px double #18140a;padding:3px 5px;margin-bottom:8px;letter-spacing:.1em;text-transform:uppercase;}
+/* Headline kecil, italic, di kiri — majalah style */
+.aa-headline-row{display:flex;align-items:flex-end;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:2px solid #18140a;}
+.aa-headline{font-family:'Playfair Display',serif;font-size:56px;font-weight:900;line-height:.92;font-style:italic;flex:1;}
+.aa-headline-aside{width:160px;flex-shrink:0;font-size:7.8px;line-height:1.6;text-align:justify;color:#4a4020;padding-left:10px;border-left:1px solid #18140a;}
+/* Foto utama lebar penuh */
+.aa-photo-main{width:100%;height:380px;border:1.5px solid #18140a;overflow:hidden;margin-bottom:0;position:relative;}
+.aa-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(15%) contrast(1.08);}
+/* Foto caption bar */
+.aa-caption-bar{background:#18140a;color:#faf5ec;font-size:7.5px;font-style:italic;padding:3px 10px;letter-spacing:.05em;margin-bottom:8px;}
+/* Dua foto kecil horisontal */
+.aa-photo-strip{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #18140a;margin-bottom:8px;}
+.aa-photo-sm{height:150px;background:#ede7d5;overflow:hidden;position:relative;border-right:1px solid #18140a;}
+.aa-photo-sm:last-child{border-right:none;}
+.aa-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(15%) contrast(1.05);}
+/* Label nomor foto */
+.aa-photo-sm-num{position:absolute;bottom:4px;right:6px;font-family:'Playfair Display',serif;font-size:13px;font-weight:700;color:rgba(24,20,10,.25);}
+/* Kolom teks tunggal dengan kotak studio */
+.aa-cols{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #18140a;}
+.aa-col{padding:7px 9px;border-right:1px solid #18140a;font-size:7.8px;line-height:1.55;text-align:justify;}
+.aa-col:last-child{border-right:none;}
+.aa-center-box{border:1px solid #18140a;padding:7px;text-align:center;background:rgba(255,255,255,.35);}
+.aa-center-box .ac-name{font-family:'UnifrakturMaguntia',cursive;font-size:20px;line-height:1;margin-bottom:2px;}
+.aa-center-box p{font-size:7px;color:#5a4820;line-height:1.5;}
+.aa-footer{margin-top:8px;border-top:3px double #18140a;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#4a4020;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA KORAN: YOGYAKARTA
+   Layout: Foto besar kiri + kolom teks & 2 foto kecil kanan (asimetris)
+════════════════════════════════════════════════════════ */
+#t-yogya{
+  width:700px;background:#f8f2e4;color:#15100a;
+  padding:18px 22px 24px;border:2px solid #15100a;
+  font-family:'Libre Baskerville',serif;position:relative;
+}
+#t-yogya::before{content:'';position:absolute;inset:0;opacity:.25;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23f8f2e4'/%3E%3Crect width='1' height='1' fill='%23c8b880' opacity='.4'/%3E%3C/svg%3E");}
+#t-yogya>*{position:relative;z-index:1;}
+.yo-header-strip{display:flex;justify-content:space-between;align-items:center;font-size:8px;font-family:'IM Fell English',serif;font-style:italic;border-top:3px solid #15100a;border-bottom:1px solid #15100a;padding:3px 6px;margin-bottom:2px;}
+.yo-mastname{font-family:'UnifrakturMaguntia',cursive;font-size:42px;text-align:center;line-height:1;color:#15100a;padding:3px 0 2px;}
+.yo-tagline{font-size:8px;text-align:center;letter-spacing:.14em;text-transform:uppercase;color:#8a6820;margin-bottom:3px;}
+.yo-kicker{display:flex;justify-content:space-between;font-size:8px;background:#15100a;color:#f8f2e4;padding:3px 6px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;}
+/* Headline besar italic center */
+.yo-headline{font-family:'Playfair Display',serif;font-size:56px;font-weight:900;text-align:center;text-transform:uppercase;line-height:.92;margin-bottom:8px;border-bottom:2px solid #15100a;padding-bottom:8px;font-style:italic;}
+/* Asimetris: foto besar kiri (58%) + kolom kanan (42%) */
+.yo-main-split{display:grid;grid-template-columns:7fr 5fr;gap:0;border:1.5px solid #15100a;margin-bottom:8px;}
+.yo-photo-main{height:440px;background:#ddd;overflow:hidden;border-right:1.5px solid #15100a;position:relative;}
+.yo-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(18%) contrast(1.06);}
+/* Kolom kanan: teks atas + 2 foto kecil */
+.yo-right-panel{display:flex;flex-direction:column;}
+.yo-right-text{padding:8px 10px;font-size:7.5px;line-height:1.65;text-align:justify;border-bottom:1px solid #15100a;flex:1;}
+.yo-right-text strong{font-size:8.5px;display:block;text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid #ccc;padding-bottom:3px;margin-bottom:5px;}
+.yo-photo-sm{width:100%;height:145px;overflow:hidden;border-top:1px solid #15100a;position:relative;}
+.yo-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(18%) contrast(1.05);}
+/* Bar label foto */
+.yo-photo-sm-label{position:absolute;bottom:0;left:0;right:0;background:rgba(21,16,10,.5);color:#f8f2e4;font-size:7px;padding:2px 6px;letter-spacing:.1em;text-transform:uppercase;}
+/* Baris kolom 3 teks bawah */
+.yo-cols{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #15100a;}
+.yo-col{padding:7px 9px;border-right:1px solid #15100a;font-size:7.8px;line-height:1.55;text-align:justify;}
+.yo-col:last-child{border-right:none;}
+.yo-center-box{border:1px dashed #15100a;padding:7px;text-align:center;background:rgba(255,255,255,.3);}
+.yo-center-box .yc-name{font-family:'UnifrakturMaguntia',cursive;font-size:20px;line-height:1;}
+.yo-center-box p{font-size:7px;color:#5a4820;line-height:1.5;}
+.yo-footer{margin-top:8px;border-top:3px double #15100a;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#5a4820;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA KORAN: SURABAYA
+   Layout: Headline bold besar, lalu 3 foto strip horisontal sejajar
+════════════════════════════════════════════════════════ */
+#t-surabaya{
+  width:700px;background:#f0ebe0;color:#100c06;
+  padding:18px 22px 24px;border:3px solid #100c06;
+  font-family:'Libre Baskerville',serif;position:relative;
+}
+#t-surabaya::before{content:'';position:absolute;inset:0;opacity:.25;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23f0ebe0'/%3E%3Crect width='1' height='1' fill='%23b8a870' opacity='.4'/%3E%3C/svg%3E");}
+#t-surabaya>*{position:relative;z-index:1;}
+.su-topbar{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #100c06;padding-bottom:3px;margin-bottom:2px;font-size:8px;font-family:'IM Fell English',serif;font-style:italic;}
+.su-mastname{font-family:'UnifrakturMaguntia',cursive;font-size:46px;text-align:center;line-height:1;color:#100c06;padding:4px 0 2px;}
+.su-kicker{display:flex;justify-content:space-between;font-size:8px;background:#100c06;color:#f0ebe0;padding:3px 6px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;}
+/* Headline + deck: headline kiri besar, deck kanan kecil */
+.su-headline-block{display:grid;grid-template-columns:2fr 1fr;gap:12px;align-items:end;margin-bottom:8px;padding-bottom:8px;border-bottom:2px solid #100c06;}
+.su-headline{font-family:'Playfair Display',serif;font-size:64px;font-weight:900;text-transform:uppercase;line-height:.88;}
+.su-headline-deck{font-size:7.8px;line-height:1.65;text-align:justify;color:#50401a;padding-left:10px;border-left:1px solid #100c06;}
+/* Strip 3 foto sejajar, tinggi besar */
+.su-photo-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1.5px solid #100c06;margin-bottom:10px;}
+.su-photo-main{height:360px;background:#ddd;overflow:hidden;border-right:1.5px solid #100c06;position:relative;}
+.su-photo-main:last-child{border-right:none;}
+.su-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(12%) contrast(1.08);}
+/* Nomor di pojok bawah */
+.su-photo-num{position:absolute;bottom:0;left:0;right:0;background:rgba(16,12,6,.55);color:#f0ebe0;font-family:'Playfair Display',serif;font-size:11px;font-weight:700;padding:3px 8px;letter-spacing:.08em;text-transform:uppercase;}
+/* Kolom teks 3 bawah */
+.su-cols{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #100c06;}
+.su-col{padding:7px 9px;border-right:1px solid #100c06;font-size:7.8px;line-height:1.55;text-align:justify;}
+.su-col:last-child{border-right:none;}
+.su-photo-sm{width:100%;height:140px;overflow:hidden;border:1px solid #100c06;margin-bottom:5px;}
+.su-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(12%) contrast(1.05);}
+.su-center-box{border:1px solid #100c06;padding:7px;text-align:center;background:rgba(255,255,255,.3);}
+.su-center-box .sc-name{font-family:'UnifrakturMaguntia',cursive;font-size:20px;line-height:1;}
+.su-center-box p{font-size:7px;color:#50401a;line-height:1.5;}
+.su-footer{margin-top:8px;border-top:4px double #100c06;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#50401a;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA KORAN: BANDUNG
+   Layout: Mosaic — foto besar kiri atas + foto kecil kanan atas + foto lebar bawah
+════════════════════════════════════════════════════════ */
+#t-bandung{
+  width:700px;background:#eff0e8;color:#0e120a;
+  padding:18px 22px 24px;border:2px solid #0e120a;
+  font-family:'Libre Baskerville',serif;position:relative;
+}
+#t-bandung::before{content:'';position:absolute;inset:0;opacity:.25;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23eff0e8'/%3E%3Crect width='1' height='1' fill='%23a8b890' opacity='.4'/%3E%3C/svg%3E");}
+#t-bandung>*{position:relative;z-index:1;}
+.bd-header{display:flex;justify-content:space-between;align-items:center;font-size:8px;font-family:'IM Fell English',serif;font-style:italic;border-top:3px solid #0e120a;border-bottom:1px solid #0e120a;padding:3px 6px;margin-bottom:2px;}
+.bd-mastname{font-family:'UnifrakturMaguntia',cursive;font-size:42px;text-align:center;line-height:1;color:#0e120a;padding:3px 0 2px;}
+.bd-sub{font-size:8px;text-align:center;letter-spacing:.16em;text-transform:uppercase;color:#4a5828;margin-bottom:3px;font-style:italic;font-family:'IM Fell English',serif;}
+.bd-kicker{display:flex;justify-content:space-between;font-size:8px;background:#0e120a;color:#eff0e8;padding:3px 6px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;}
+/* Headline dengan ornamen sisi */
+.bd-headline-wrap{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:2px solid #0e120a;}
+.bd-headline-orn{font-size:28px;color:#4a5828;opacity:.6;flex-shrink:0;}
+.bd-headline{font-family:'Playfair Display',serif;font-size:54px;font-weight:900;text-align:center;text-transform:uppercase;line-height:.92;flex:1;}
+/* Mosaic grid: baris atas (foto besar kiri + teks+foto kanan), baris bawah foto lebar */
+.bd-mosaic-top{display:grid;grid-template-columns:3fr 2fr;gap:0;border:1.5px solid #0e120a;margin-bottom:0;}
+.bd-photo-main{height:340px;background:#ddd;overflow:hidden;border-right:1.5px solid #0e120a;position:relative;}
+.bd-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(10%) contrast(1.06);}
+/* Kanan atas: studio box + foto kecil */
+.bd-right-top{display:flex;flex-direction:column;}
+.bd-center-box{flex:1;border:none;border-bottom:1px solid #0e120a;padding:8px;text-align:center;background:rgba(255,255,255,.3);display:flex;flex-direction:column;justify-content:center;}
+.bd-center-box .bc2-name{font-family:'UnifrakturMaguntia',cursive;font-size:20px;line-height:1;margin-bottom:2px;}
+.bd-center-box p{font-size:7px;color:#3a4818;line-height:1.5;}
+.bd-photo-sm-top{height:160px;background:#ddd;overflow:hidden;position:relative;}
+.bd-photo-sm-top img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(10%) contrast(1.05);}
+/* Baris bawah: foto lebar penuh */
+.bd-mosaic-bottom{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #0e120a;border-top:none;margin-bottom:8px;}
+.bd-photo-sm{height:130px;background:#ddd;overflow:hidden;border-right:1.5px solid #0e120a;position:relative;}
+.bd-photo-sm:last-child{border-right:none;}
+.bd-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(10%) contrast(1.05);}
+.bd-photo-sm-label{position:absolute;bottom:0;left:0;right:0;background:rgba(14,18,10,.5);color:#eff0e8;font-size:7px;padding:2px 6px;letter-spacing:.1em;text-transform:uppercase;}
+/* Kolom teks 3 */
+.bd-cols{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #0e120a;}
+.bd-col{padding:7px 9px;border-right:1px solid #0e120a;font-size:7.8px;line-height:1.55;text-align:justify;}
+.bd-col:last-child{border-right:none;}
+.bd-footer{margin-top:8px;border-top:3px double #0e120a;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#3a4818;}
+
+/* ════ MID-BAR for koran themes ════ */
+.koran-mid{display:flex;align-items:stretch;margin-bottom:10px;}
+.koran-mid.bg-style{border-top:2px solid #1a1208;border-bottom:1.5px solid #1a1208;}
+.koran-mid.aa-style{border-top:2px solid #18140a;border-bottom:1.5px solid #18140a;}
+.koran-mid.yo-style{border-top:2px solid #15100a;border-bottom:1.5px solid #15100a;}
+.koran-mid.su-style{border-top:2px solid #100c06;border-bottom:1.5px solid #100c06;}
+.koran-mid.bd-style{border-top:2px solid #0e120a;border-bottom:1.5px solid #0e120a;}
+.koran-mid-title{flex:1;padding:5px 10px;font-family:'Playfair Display',serif;font-size:13px;font-weight:700;line-height:1.25;}
+.koran-mid-tag{padding:5px 10px;display:flex;align-items:center;justify-content:center;min-width:115px;}
+.koran-mid-tag span{font-family:'Playfair Display',serif;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;text-align:center;line-height:1.3;}
+.koran-mid.bg-style .koran-mid-title{border-right:1.5px solid #1a1208;}
+.koran-mid.bg-style .koran-mid-tag span{border:2px solid #1a1208;}
+.koran-mid.aa-style .koran-mid-title{border-right:1.5px solid #18140a;}
+.koran-mid.aa-style .koran-mid-tag span{border:2px solid #18140a;}
+.koran-mid.yo-style .koran-mid-title{border-right:1.5px solid #15100a;}
+.koran-mid.yo-style .koran-mid-tag span{border:2px solid #15100a;}
+.koran-mid.su-style .koran-mid-title{border-right:1.5px solid #100c06;}
+.koran-mid.su-style .koran-mid-tag span{border:2px solid #100c06;}
+.koran-mid.bd-style .koran-mid-title{border-right:1.5px solid #0e120a;}
+.koran-mid.bd-style .koran-mid-tag span{border:2px solid #0e120a;}
+#t-newspaper{
+  width:700px;background:#f5f0e8;color:#1a1410;
+  padding:18px 22px 24px;border:2px solid #1a1410;
+  font-family:'Libre Baskerville',serif;position:relative;
+}
+#t-newspaper::before{
+  content:'';position:absolute;inset:0;opacity:.5;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23f5f0e8'/%3E%3Crect width='1' height='1' fill='%23e0d8c4' opacity='.5'/%3E%3C/svg%3E");
+}
+#t-newspaper>*{position:relative;z-index:1;}
+.np-top-strip{display:flex;justify-content:space-between;align-items:center;border-top:3px solid #1a1410;border-bottom:1px solid #1a1410;padding:3px 6px;margin-bottom:2px;font-size:9.5px;font-family:'IM Fell English',serif;font-style:italic;}
+.np-top-strip span{border:1px solid #1a1410;padding:1px 6px;}
+.np-masthead{text-align:center;padding:4px 0 2px;border-bottom:1px solid #1a1410;margin-bottom:3px;}
+.np-mastname{font-family:'UnifrakturMaguntia',cursive;font-size:40px;line-height:1;color:#1a1410;}
+.np-drule{border:none;border-top:4px double #1a1410;margin:3px 0;}
+.np-kicker{display:flex;justify-content:space-between;align-items:center;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;padding:3px 5px;background:#1a1410;color:#f5f0e8;margin-bottom:8px;}
+.np-headline{font-family:'Playfair Display',serif;font-size:60px;font-weight:900;text-align:center;text-transform:uppercase;line-height:.95;margin-bottom:8px;border-bottom:2px solid #1a1410;padding-bottom:8px;}
+.np-photo-main{width:100%;height:300px;background:#ddd;border:1.5px solid #1a1410;overflow:hidden;margin-bottom:10px;position:relative;}
+.np-photo-main img,.np-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;}
+.np-mid{display:flex;align-items:stretch;border-top:2px solid #1a1410;border-bottom:1.5px solid #1a1410;margin-bottom:10px;}
+.np-mid-logo{width:50px;border-right:1.5px solid #1a1410;display:flex;align-items:center;justify-content:center;padding:5px;flex-shrink:0;}
+.np-mid-title{flex:1;padding:5px 10px;border-right:1.5px solid #1a1410;}
+.np-mid-title h2{font-family:'Playfair Display',serif;font-size:13px;font-weight:700;line-height:1.25;}
+.np-mid-tag{padding:5px 10px;display:flex;align-items:center;justify-content:center;min-width:115px;}
+.np-mid-tag span{font-family:'Playfair Display',serif;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:2px solid #1a1410;padding:4px 8px;text-align:center;line-height:1.3;}
+.np-grid{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #1a1410;}
+.np-col{padding:7px 9px;border-right:1px solid #1a1410;font-size:7.8px;line-height:1.55;text-align:justify;}
+.np-col:last-child{border-right:none;}
+.np-photo-sm{width:100%;height:100px;background:#ede7d5;border:1px solid #1a1410;overflow:hidden;margin-bottom:5px;position:relative;}
+.np-center-box{border:1px dashed #1a1410;margin:5px 3px;padding:7px;text-align:center;background:rgba(255,255,255,.3);}
+.np-center-box .cb-label{font-family:'IM Fell English',serif;font-style:italic;font-size:8.5px;margin-bottom:4px;color:#4a4440;}
+.np-center-box .cb-name{font-family:'UnifrakturMaguntia',cursive;font-size:20px;line-height:1;margin-bottom:3px;}
+.np-center-box p{font-size:7px;color:#4a4440;line-height:1.5;}
+.np-footer{margin-top:9px;border-top:3px double #1a1410;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#4a4440;}
+.stamp-num{position:absolute;bottom:3px;right:5px;font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:rgba(26,20,16,.2);}
+
+/* ════════════════════════════════════════════════════════
+   TEMA 2 – FLORAL VINTAGE
+════════════════════════════════════════════════════════ */
+#t-floral{
+  width:700px;
+  background:#fdf6ee;
+  padding:28px 28px 24px;
+  border:3px solid #c8a47a;
+  position:relative;
+  font-family:'Cormorant Garamond',serif;
+  color:#3d2b1f;
+  box-shadow:0 0 0 6px #fdf6ee,0 0 0 8px #c8a47a;
+}
+#t-floral::before,#t-floral::after{
+  content:'❀';position:absolute;font-size:42px;color:#c8a47a;opacity:.35;
+  line-height:1;
+}
+#t-floral::before{top:8px;left:12px;}
+#t-floral::after{bottom:8px;right:12px;}
+
+.fl-corner-tr{position:absolute;top:8px;right:12px;font-size:42px;color:#c8a47a;opacity:.35;line-height:1;}
+.fl-corner-bl{position:absolute;bottom:8px;left:12px;font-size:42px;color:#c8a47a;opacity:.35;line-height:1;}
+
+.fl-top{text-align:center;border-bottom:1px solid #c8a47a;margin-bottom:14px;padding-bottom:10px;}
+.fl-studio{font-family:'Dancing Script',cursive;font-size:14px;color:#b07a4a;letter-spacing:.15em;margin-bottom:2px;}
+.fl-title{font-family:'Cormorant Garamond',serif;font-size:52px;font-weight:600;font-style:italic;line-height:1;color:#3d2b1f;margin-bottom:4px;}
+.fl-loc{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#b07a4a;}
+.fl-rule{width:60px;height:2px;background:linear-gradient(90deg,transparent,#c8a47a,transparent);margin:8px auto;}
+
+.fl-main-photo{width:100%;height:290px;background:#ede0d0;overflow:hidden;border:1px solid #c8a47a;margin-bottom:14px;position:relative;}
+.fl-main-photo img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(20%) contrast(1.05);}
+
+.fl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px;}
+.fl-sm-photo{height:105px;background:#ede0d0;overflow:hidden;border:1px solid #c8a47a;position:relative;}
+.fl-sm-photo img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(20%) contrast(1.05);}
+.fl-sm-label{position:absolute;bottom:0;left:0;right:0;background:rgba(253,246,238,.8);font-size:8px;font-style:italic;text-align:center;padding:2px;color:#7a5230;border-top:1px solid #c8a47a;}
+.fl-center-text{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;border:1px dashed #c8a47a;background:rgba(200,164,122,.07);}
+.fl-center-text .fc-name{font-family:'Dancing Script',cursive;font-size:26px;color:#7a5230;line-height:1;margin-bottom:4px;}
+.fl-center-text p{font-size:7.5px;color:#7a5230;line-height:1.6;font-style:italic;}
+.fl-center-text .ornament{font-size:20px;color:#c8a47a;opacity:.6;display:block;margin-bottom:2px;}
+
+.fl-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #c8a47a;padding-top:8px;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:#b07a4a;}
+.fl-footer-mid{font-family:'Dancing Script',cursive;font-size:16px;letter-spacing:.05em;text-transform:none;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA 3 – DARK LUXURY / GOLD
+════════════════════════════════════════════════════════ */
+#t-luxury{
+  width:700px;
+  background:#0e0c0a;
+  padding:24px 26px 22px;
+  border:1px solid #7a6230;
+  position:relative;
+  font-family:'Cormorant Garamond',serif;
+  color:#e8d5a0;
+  box-shadow:0 0 0 4px #0e0c0a,0 0 0 5px #7a6230,inset 0 0 60px rgba(0,0,0,.5);
+}
+#t-luxury::before{
+  content:'';position:absolute;top:8px;left:8px;right:8px;bottom:8px;
+  border:1px solid rgba(180,140,60,.3);pointer-events:none;
+}
+.lx-ornament{position:absolute;font-size:22px;color:#b8960a;opacity:.5;}
+.lx-ornament.tl{top:14px;left:14px;}
+.lx-ornament.tr{top:14px;right:14px;}
+.lx-ornament.bl{bottom:14px;left:14px;}
+.lx-ornament.br{bottom:14px;right:14px;}
+
+.lx-top{text-align:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(180,140,60,.4);}
+.lx-sub{font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:#7a6230;margin-bottom:6px;}
+.lx-title{font-family:'Cormorant Garamond',serif;font-size:54px;font-weight:300;letter-spacing:.08em;color:#d4a832;line-height:1;text-shadow:0 0 30px rgba(212,168,50,.2);margin-bottom:3px;}
+.lx-loc{font-size:10px;letter-spacing:.2em;color:#8a7040;text-transform:uppercase;}
+.lx-gold-rule{width:80px;height:1px;background:linear-gradient(90deg,transparent,#d4a832,transparent);margin:10px auto;}
+
+.lx-main-photo{width:100%;height:295px;background:#1a1610;overflow:hidden;border:1px solid #3a3020;margin-bottom:14px;position:relative;}
+.lx-main-photo img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(15%) contrast(1.1) brightness(.95);}
+.lx-main-photo::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 60%,rgba(14,12,10,.5));pointer-events:none;}
+
+.lx-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.lx-sm{height:105px;background:#1a1610;overflow:hidden;border:1px solid #3a3020;position:relative;}
+.lx-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(15%) contrast(1.1) brightness(.9);}
+.lx-sm::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 12px rgba(0,0,0,.5);pointer-events:none;}
+
+.lx-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid rgba(180,140,60,.4);background:rgba(180,140,60,.05);padding:10px 8px;gap:4px;}
+.lx-center .lc-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;letter-spacing:.18em;color:#d4a832;line-height:1;text-transform:uppercase;}
+.lx-center p{font-size:7px;color:#8a7040;line-height:1.6;letter-spacing:.05em;}
+.lx-center .lc-diamond{font-size:14px;color:#7a6230;opacity:.7;}
+
+.lx-info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;}
+.lx-info-box{border:1px solid rgba(180,140,60,.25);padding:7px 9px;font-size:7.5px;line-height:1.6;color:#a09060;}
+.lx-info-box .ib-head{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#b8960a;margin-bottom:4px;border-bottom:1px solid rgba(180,140,60,.2);padding-bottom:2px;}
+
+.lx-footer{border-top:1px solid rgba(180,140,60,.35);padding-top:8px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:#7a6230;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA 4 – JAPANESE MINIMALIST
+════════════════════════════════════════════════════════ */
+#t-japan{
+  width:700px;
+  background:#f9f7f4;
+  padding:30px 32px 26px;
+  border-top:3px solid #c0392b;
+  border-bottom:1px solid #ccc;
+  border-left:1px solid #ccc;
+  border-right:1px solid #ccc;
+  font-family:'Noto Serif JP',serif;
+  color:#2a2520;
+  position:relative;
+}
+.jp-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid #ddd;}
+.jp-left-head{}
+.jp-red-tag{display:inline-block;background:#c0392b;color:#fff;font-size:8px;letter-spacing:.2em;text-transform:uppercase;padding:3px 8px;margin-bottom:8px;}
+.jp-title-main{font-size:42px;font-weight:700;line-height:1.05;color:#2a2520;margin-bottom:4px;}
+.jp-title-sub{font-size:11px;letter-spacing:.12em;color:#888;font-weight:300;}
+.jp-right-head{text-align:right;}
+.jp-studio-name{font-size:26px;font-weight:700;letter-spacing:.1em;color:#c0392b;line-height:1;}
+.jp-studio-sub{font-size:8px;letter-spacing:.18em;color:#aaa;text-transform:uppercase;margin-top:3px;}
+.jp-meta{font-size:8px;color:#aaa;letter-spacing:.08em;margin-top:10px;}
+
+.jp-main-photo{width:100%;height:290px;background:#eee;overflow:hidden;border:none;margin-bottom:20px;position:relative;}
+.jp-main-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+.jp-main-photo::after{content:'';position:absolute;inset:0;border-bottom:3px solid #c0392b;pointer-events:none;}
+
+.jp-bottom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:18px;}
+.jp-sm-photo{height:108px;background:#eee;overflow:hidden;position:relative;border:none;}
+.jp-sm-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+.jp-sm-photo::before{content:attr(data-num);position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;color:#fff;background:#c0392b;width:18px;height:18px;display:flex;align-items:center;justify-content:center;line-height:1;z-index:2;}
+.jp-sm-caption{font-size:8px;color:#888;line-height:1.5;margin-top:6px;font-weight:300;letter-spacing:.04em;}
+.jp-center-block{display:flex;flex-direction:column;justify-content:space-between;}
+.jp-center-text{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:6px 0;}
+.jp-center-text .jc-name{font-size:20px;font-weight:700;letter-spacing:.12em;color:#2a2520;text-transform:uppercase;line-height:1;}
+.jp-center-text .jc-red{color:#c0392b;font-size:9px;letter-spacing:.18em;text-transform:uppercase;}
+.jp-center-text p{font-size:7.5px;color:#888;line-height:1.7;font-weight:300;}
+.jp-rule-short{width:24px;height:2px;background:#c0392b;margin:0 auto;}
+
+.jp-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ddd;padding-top:10px;font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:#aaa;}
+.jp-footer-red{color:#c0392b;font-weight:700;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA 5 – FILM STRIP / POLAROID
+════════════════════════════════════════════════════════ */
+#t-film{
+  width:700px;
+  background:#1a1a1a;
+  padding:0;
+  position:relative;
+  font-family:'Libre Baskerville',serif;
+}
+.film-holes{
+  height:28px;background:#1a1a1a;
+  display:flex;align-items:center;justify-content:space-around;
+  padding:0 4px;
+}
+.film-hole{
+  width:16px;height:20px;background:#0a0a0a;border-radius:2px;
+  border:1px solid #333;flex-shrink:0;
+}
+.film-body{
+  background:#111;
+  border-top:2px solid #2a2a2a;
+  border-bottom:2px solid #2a2a2a;
+  padding:18px 20px 14px;
+}
+.film-header{text-align:center;margin-bottom:16px;}
+.film-studio{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:#888;margin-bottom:4px;}
+.film-title{font-size:36px;font-weight:700;color:#fff;letter-spacing:.06em;text-transform:uppercase;line-height:1;}
+.film-loc{font-size:8px;letter-spacing:.2em;color:#555;text-transform:uppercase;margin-top:3px;}
+
+.polaroid-row{display:flex;gap:12px;justify-content:center;margin-bottom:16px;}
+.polaroid{
+  background:#f8f5f0;
+  padding:10px 10px 32px;
+  box-shadow:2px 4px 14px rgba(0,0,0,.6),0 0 0 1px #333;
+  position:relative;flex:1;
+  transform:rotate(var(--rot,0deg));
+  transition:transform .3s;
+}
+.polaroid:hover{transform:rotate(0deg) scale(1.02);}
+.polaroid-img{
+  width:100%;
+  aspect-ratio:1/1;
+  background:#ddd;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.polaroid-img img{width:100%;height:100%;object-fit:cover;display:block;}
+.polaroid-caption{
+  position:absolute;bottom:0;left:0;right:0;
+  text-align:center;padding:4px 6px 6px;
+  font-family:'Dancing Script',cursive;font-size:13px;color:#3a3020;
+}
+.polaroid:nth-child(1){--rot:-2.5deg;}
+.polaroid:nth-child(2){--rot:1.2deg;}
+.polaroid:nth-child(3){--rot:-1.8deg;}
+
+.film-footer{
+  display:flex;justify-content:space-between;align-items:center;
+  border-top:1px solid #2a2a2a;padding-top:10px;
+  font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:#555;
+}
+.film-footer-center{font-family:'Dancing Script',cursive;font-size:16px;color:#f8f5f0;letter-spacing:.05em;text-transform:none;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA 6 – TABLOID SPORT
+════════════════════════════════════════════════════════ */
+#t-sport{
+  width:700px;background:#fff;color:#111;
+  padding:0;border:2px solid #111;
+  font-family:'Roboto Condensed',sans-serif;
+  position:relative;overflow:hidden;
+}
+.sp-topbar{background:#cc0000;color:#fff;padding:5px 14px;display:flex;justify-content:space-between;align-items:center;font-family:'Anton',sans-serif;font-size:11px;letter-spacing:.14em;}
+.sp-topbar-center{font-size:13px;letter-spacing:.2em;}
+.sp-masthead{background:#111;padding:8px 14px 6px;text-align:center;border-bottom:4px solid #cc0000;}
+.sp-mastname{font-family:'Anton',sans-serif;font-size:44px;color:#fff;letter-spacing:.04em;line-height:1;}
+.sp-mastname span{color:#cc0000;}
+.sp-tagline{font-size:8px;color:#888;letter-spacing:.28em;text-transform:uppercase;margin-top:2px;}
+.sp-kicker{background:#cc0000;color:#fff;display:flex;justify-content:space-between;padding:3px 12px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;}
+.sp-content{padding:10px 12px;}
+.sp-headline{font-family:'Anton',sans-serif;font-size:52px;line-height:.92;text-transform:uppercase;color:#111;margin-bottom:6px;border-bottom:3px solid #cc0000;padding-bottom:6px;}
+.sp-headline span{color:#cc0000;}
+.sp-main-photo{width:100%;height:400px;background:#ddd;overflow:hidden;border:2px solid #111;margin-bottom:10px;position:relative;}
+.sp-main-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+.sp-photo-tag{position:absolute;top:0;left:0;background:#cc0000;color:#fff;font-family:'Anton',sans-serif;font-size:11px;padding:3px 10px;letter-spacing:.08em;}
+.sp-cols{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:10px;}
+.sp-text-col{font-size:8px;line-height:1.6;text-align:justify;}
+.sp-text-col p+p{margin-top:5px;}
+.sp-side-col{display:flex;flex-direction:column;gap:8px;}
+.sp-sm-photo{height:150px;background:#ddd;overflow:hidden;border:1.5px solid #111;position:relative;}
+.sp-sm-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+.sp-sm-photo .sp-sm-num{position:absolute;bottom:0;right:0;background:#cc0000;color:#fff;font-family:'Anton',sans-serif;font-size:14px;padding:2px 6px;line-height:1;}
+.sp-scorecard{background:#111;color:#fff;padding:8px;text-align:center;flex:1;}
+.sp-scorecard .sc-title{font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:#cc0000;margin-bottom:4px;}
+.sp-scorecard .sc-name{font-family:'Anton',sans-serif;font-size:18px;color:#fff;line-height:1;margin-bottom:2px;}
+.sp-scorecard .sc-sub{font-size:7px;color:#888;letter-spacing:.1em;}
+.sp-footer-bar{background:#111;color:#888;padding:4px 12px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;}
+.sp-footer-bar .sf-red{color:#cc0000;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA 7 – KORAN RETRO TELEGRAM
+   Layout: Asimetris — kolom kiri teks+kecil, kolom kanan foto besar vertikal
+════════════════════════════════════════════════════════ */
+#t-telegram{
+  width:700px;background:#fffdf8;color:#0a0a0a;
+  padding:14px 18px 18px;
+  border:3px double #0a0a0a;
+  font-family:'Libre Baskerville',serif;
+  position:relative;
+}
+.tg-border-inner{position:absolute;inset:7px;border:1px solid #0a0a0a;pointer-events:none;}
+.tg-header{border-bottom:3px solid #0a0a0a;padding-bottom:6px;margin-bottom:6px;}
+.tg-vol-line{display:flex;justify-content:space-between;font-size:8px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #0a0a0a;border-top:1px solid #0a0a0a;padding:2px 6px;margin-bottom:4px;}
+.tg-mastname{font-family:'Playfair Display',serif;font-size:50px;font-weight:900;line-height:1;text-align:center;text-transform:uppercase;letter-spacing:-.01em;}
+.tg-sub-strip{background:#0a0a0a;color:#fffdf8;text-align:center;padding:3px 8px;font-size:9px;letter-spacing:.22em;text-transform:uppercase;margin:4px 0;}
+/* Headline bar bawah masthead — lebar penuh */
+.tg-headline-bar{display:flex;align-items:stretch;border:2px solid #0a0a0a;margin-bottom:10px;}
+.tg-headline-eyebrow{writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);font-size:8px;letter-spacing:.18em;text-transform:uppercase;background:#0a0a0a;color:#fffdf8;padding:6px 5px;flex-shrink:0;}
+.tg-headline-inner{flex:1;padding:6px 10px;text-align:center;}
+.tg-headline-top{font-size:9px;letter-spacing:.2em;text-transform:uppercase;border-bottom:1px solid #0a0a0a;padding-bottom:3px;margin-bottom:4px;}
+.tg-headline-main{font-family:'Playfair Display',serif;font-size:46px;font-weight:900;line-height:.95;text-transform:uppercase;}
+.tg-headline-deck{font-size:11px;font-style:italic;color:#3a3a3a;margin-top:4px;border-top:1px solid #ccc;padding-top:3px;}
+/* Body: asimetris 2 kolom */
+.tg-body{display:grid;grid-template-columns:2fr 1fr;gap:0;border:1px solid #0a0a0a;margin-bottom:8px;}
+.tg-left-col{border-right:1px solid #0a0a0a;}
+.tg-main-photo{width:100%;height:380px;background:#ddd;overflow:hidden;border-bottom:1px solid #0a0a0a;position:relative;}
+.tg-main-photo img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(30%) contrast(1.1);}
+.tg-photo-caption{padding:4px 8px;font-size:7.5px;font-style:italic;color:#555;border-bottom:1px solid #ccc;text-align:center;}
+.tg-left-text{padding:7px 9px;font-size:7.5px;line-height:1.65;text-align:justify;}
+/* Kolom kanan: foto kecil vertikal susun */
+.tg-right-col{display:flex;flex-direction:column;}
+.tg-photo-cell{flex:1;background:#ddd;overflow:hidden;border-bottom:1px solid #0a0a0a;position:relative;min-height:100px;}
+.tg-photo-cell:last-child{border-bottom:none;}
+.tg-photo-cell img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(20%) contrast(1.05);}
+.tg-photo-cell .tg-cell-num{position:absolute;top:4px;left:4px;font-family:'Playfair Display',serif;font-weight:700;font-size:11px;background:#fffdf8;border:1px solid #0a0a0a;padding:1px 5px;}
+.tg-center-ad{background:#f0ece0;padding:8px;text-align:center;border-top:1px solid #0a0a0a;}
+.tg-center-ad .ca-orn{font-size:18px;color:#0a0a0a;opacity:.4;margin-bottom:2px;}
+.tg-center-ad .ca-name{font-family:'UnifrakturMaguntia',cursive;font-size:24px;line-height:1;}
+.tg-center-ad .ca-sub{font-size:7px;letter-spacing:.18em;text-transform:uppercase;color:#555;margin-top:2px;}
+.tg-footer{border-top:3px double #0a0a0a;padding-top:5px;display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#555;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA KORAN: ABOUT YOU 🗞️
+   Layout: Koran romantis vintage — masthead koran klasik, foto utama kiri besar,
+   kolom kanan kutipan + foto kecil, lalu 2 foto strip bawah dengan caption mesra
+════════════════════════════════════════════════════════ */
+
+#t-aboutyou{
+  width:700px;
+  background:#f5f0e4;
+  color:#0e0c08;
+  padding:20px 24px 26px;
+  border:3px double #0e0c08;
+  font-family:'Libre Baskerville',serif;
+  position:relative;
+}
+/* Pola kertas koran */
+#t-aboutyou::before{
+  content:'';position:absolute;inset:0;opacity:.2;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23f5f0e4'/%3E%3Crect width='1' height='1' fill='%23a09060' opacity='.45'/%3E%3C/svg%3E");
+}
+/* Border tunggal dalam koran */
+#t-aboutyou::after{
+  content:'';position:absolute;inset:7px;border:1px solid #0e0c08;pointer-events:none;
+}
+#t-aboutyou>*{position:relative;z-index:1;}
+
+/* Ornamen bintang di sudut (gaya koran) */
+.ay-heart-tl,.ay-heart-tr,.ay-heart-bl,.ay-heart-br{
+  position:absolute;font-size:16px;color:#0e0c08;opacity:.3;line-height:1;z-index:2;
+}
+.ay-heart-tl{top:14px;left:14px;}
+.ay-heart-tr{top:14px;right:14px;}
+.ay-heart-bl{bottom:14px;left:14px;}
+.ay-heart-br{bottom:14px;right:14px;}
+
+/* Top bar: tanggal & vol — gaya koran */
+.ay-topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  border-top:3px solid #0e0c08;border-bottom:1px solid #0e0c08;
+  padding:3px 6px;margin-bottom:3px;
+  font-size:8px;font-family:'IM Fell English',serif;font-style:italic;color:#0e0c08;
+}
+/* Masthead koran besar */
+.ay-mastname{
+  font-family:'UnifrakturMaguntia',cursive;
+  font-size:46px;text-align:center;line-height:1;
+  color:#0e0c08;padding:4px 0 2px;letter-spacing:.03em;
+}
+/* Sub tagline — koran strip gelap */
+.ay-sub{
+  font-size:8px;text-align:center;letter-spacing:.2em;text-transform:uppercase;
+  background:#0e0c08;color:#f5f0e4;padding:3px;margin-bottom:8px;
+}
+/* Headline besar koran bold */
+.ay-headline{
+  font-family:'Playfair Display',serif;
+  font-size:58px;font-weight:900;font-style:normal;
+  text-align:center;line-height:.92;text-transform:uppercase;
+  color:#0e0c08;margin-bottom:6px;
+  border-bottom:2px solid #0e0c08;padding-bottom:8px;
+}
+.ay-headline em{font-style:italic;font-weight:400;font-size:.55em;display:block;letter-spacing:.18em;text-transform:uppercase;color:#555;margin-bottom:2px;}
+
+/* Body asimetris: foto besar kiri + kolom koran kanan */
+.ay-body{display:grid;grid-template-columns:3fr 2fr;gap:0;border:1.5px solid #0e0c08;margin-bottom:0;}
+.ay-photo-main{height:410px;background:#ddd;overflow:hidden;border-right:1.5px solid #0e0c08;position:relative;}
+.ay-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(12%) contrast(1.08);}
+/* Overlay gradient koran ringan */
+.ay-photo-main::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(14,12,8,.05) 0%,transparent 60%);
+  pointer-events:none;
+}
+/* Kolom kanan: teks koran + foto kecil */
+.ay-right-col{display:flex;flex-direction:column;}
+.ay-quote-box{
+  flex:1;padding:10px 12px 8px;
+  display:flex;flex-direction:column;justify-content:center;
+  background:rgba(245,240,228,.5);
+  border-bottom:1px solid #0e0c08;
+}
+.ay-quote-mark{font-family:'Playfair Display',serif;font-size:48px;color:#0e0c08;line-height:.6;margin-bottom:4px;opacity:.25;}
+.ay-quote-text{
+  font-family:'IM Fell English',serif;font-size:12px;font-style:italic;
+  line-height:1.7;color:#1a1810;text-align:center;
+}
+.ay-quote-attr{font-size:7.5px;letter-spacing:.14em;text-transform:uppercase;color:#555;text-align:right;margin-top:6px;}
+.ay-photo-sm-right{
+  height:175px;background:#ddd;overflow:hidden;position:relative;
+}
+.ay-photo-sm-right img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(12%) contrast(1.08);}
+.ay-photo-sm-right-label{
+  position:absolute;bottom:0;left:0;right:0;
+  background:rgba(14,12,8,.6);color:#f5f0e4;
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:8px;padding:3px 8px;letter-spacing:.06em;text-align:center;
+}
+
+/* Mid bar — gaya koran */
+.ay-mid{
+  display:flex;align-items:stretch;
+  border-left:1.5px solid #0e0c08;border-right:1.5px solid #0e0c08;
+  border-bottom:1.5px solid #0e0c08;margin-bottom:8px;
+}
+.ay-mid-title{
+  flex:1;padding:6px 12px;
+  font-family:'Playfair Display',serif;font-size:13px;font-weight:700;font-style:italic;
+  line-height:1.35;border-right:1.5px solid #0e0c08;color:#0e0c08;
+}
+.ay-mid-studio{
+  padding:6px 12px;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;text-align:center;min-width:140px;
+  background:rgba(14,12,8,.04);
+}
+.ay-mid-studio .ay-studio-name{
+  font-family:'UnifrakturMaguntia',cursive;font-size:20px;line-height:1;color:#0e0c08;
+}
+.ay-mid-studio .ay-studio-sub{font-size:7px;letter-spacing:.16em;text-transform:uppercase;color:#555;margin-top:2px;}
+
+/* Strip 2 foto bawah */
+.ay-photo-strip{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1.5px solid #0e0c08;border-top:none;margin-bottom:8px;}
+.ay-photo-sm{height:150px;background:#ddd;overflow:hidden;position:relative;border-right:1.5px solid #0e0c08;}
+.ay-photo-sm:last-child{border-right:none;}
+.ay-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(12%) contrast(1.08);}
+.ay-photo-sm-caption{
+  position:absolute;bottom:0;left:0;right:0;
+  background:rgba(14,12,8,.6);color:#f5f0e4;
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:8.5px;padding:4px 10px;letter-spacing:.04em;text-align:center;
+}
+
+/* Footer — gaya koran double rule */
+.ay-footer{
+  border-top:3px double #0e0c08;padding-top:5px;
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#0e0c08;
+}
+.ay-footer-heart{font-size:14px;color:#0e0c08;opacity:.5;letter-spacing:.2em;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA KORAN: MY FRIENDS 🗞️
+   Layout: Koran klasik persahabatan — headline besar bold, foto utama penuh,
+   lalu split 2 foto kecil + kolom teks, strip teks bawah 3 kolom
+════════════════════════════════════════════════════════ */
+#t-myfriends{
+  width:700px;background:#f3ede0;color:#0c0a06;
+  padding:18px 22px 24px;border:3px double #0c0a06;
+  font-family:'Libre Baskerville',serif;position:relative;
+}
+#t-myfriends::before{
+  content:'';position:absolute;inset:0;opacity:.18;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23f3ede0'/%3E%3Crect width='1' height='1' fill='%23907050' opacity='.4'/%3E%3C/svg%3E");
+}
+#t-myfriends::after{content:'';position:absolute;inset:7px;border:1px solid #0c0a06;pointer-events:none;}
+#t-myfriends>*{position:relative;z-index:1;}
+
+.mf-topbar{display:flex;justify-content:space-between;align-items:center;border-top:3px solid #0c0a06;border-bottom:1px solid #0c0a06;padding:3px 6px;margin-bottom:3px;font-size:8px;font-family:'IM Fell English',serif;font-style:italic;}
+.mf-mastname{font-family:'UnifrakturMaguntia',cursive;font-size:46px;text-align:center;line-height:1;color:#0c0a06;padding:4px 0 2px;letter-spacing:.03em;}
+.mf-sub{font-size:8px;text-align:center;letter-spacing:.2em;text-transform:uppercase;background:#0c0a06;color:#f3ede0;padding:3px;margin-bottom:8px;}
+/* Headline besar bold koran */
+.mf-headline{font-family:'Playfair Display',serif;font-size:58px;font-weight:900;text-align:center;line-height:.92;text-transform:uppercase;color:#0c0a06;margin-bottom:8px;border-bottom:2px solid #0c0a06;padding-bottom:8px;}
+.mf-headline em{font-style:italic;font-weight:400;font-size:.52em;display:block;letter-spacing:.18em;text-transform:uppercase;color:#666;margin-bottom:2px;}
+/* Foto utama lebar penuh */
+.mf-photo-main{width:100%;height:370px;border:1.5px solid #0c0a06;overflow:hidden;margin-bottom:0;position:relative;}
+.mf-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(10%) contrast(1.08);}
+/* Caption bar hitam */
+.mf-caption-bar{background:#0c0a06;color:#f3ede0;font-size:7.5px;font-style:italic;padding:3px 10px;letter-spacing:.06em;margin-bottom:8px;}
+/* Split: 2 foto kecil kiri & kanan + teks tengah */
+.mf-split{display:grid;grid-template-columns:1fr 1.4fr 1fr;border:1.5px solid #0c0a06;margin-bottom:8px;}
+.mf-photo-sm{height:170px;background:#ddd;overflow:hidden;position:relative;border-right:1px solid #0c0a06;}
+.mf-photo-sm:last-child{border-right:none;}
+.mf-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(10%) contrast(1.06);}
+.mf-photo-sm-num{position:absolute;bottom:4px;right:6px;font-family:'Playfair Display',serif;font-size:14px;font-weight:700;color:rgba(12,10,6,.2);}
+/* Kolom teks tengah */
+.mf-mid-col{padding:10px 12px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:5px;background:rgba(255,255,255,.25);}
+.mf-mid-col .mf-studio{font-family:'UnifrakturMaguntia',cursive;font-size:22px;color:#0c0a06;line-height:1;}
+.mf-mid-col p{font-size:7.5px;line-height:1.65;color:#3a3020;text-align:justify;}
+.mf-mid-col .mf-rule{width:60%;height:1px;background:#0c0a06;margin:2px auto;opacity:.3;}
+/* Kolom teks 3 bawah */
+.mf-cols{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #0c0a06;margin-bottom:8px;}
+.mf-col{padding:7px 9px;border-right:1px solid #0c0a06;font-size:7.8px;line-height:1.6;text-align:justify;color:#1a1810;}
+.mf-col:last-child{border-right:none;}
+.mf-col-head{font-size:8.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #0c0a06;padding-bottom:3px;margin-bottom:5px;}
+/* Footer */
+.mf-footer{border-top:3px double #0c0a06;padding-top:5px;display:flex;justify-content:space-between;align-items:center;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#0c0a06;}
+
+/* ════════════════════════════════════════════════════════
+   TEMA R3 FOTO STRIP — Kertas foto R3 (89×127mm)
+   Layout: 1 kertas R3 penuh = 2 strip identik berdampingan
+   Digunting di tengah → 2 strip kecil masing-masing ~44×127mm
+   Total canvas: 700px × ~1000px
+   Tiap strip: 350px lebar
+   Tiap foto slot: 350px × ~240px (3 foto = ~720px tinggi foto)
+   Header + 3 foto + footer mengisi total ~1000px
+════════════════════════════════════════════════════════ */
+
+.r3-wrap{
+  width:700px;
+  position:relative;
+  font-family:'Libre Baskerville',serif;
+}
+.r3-columns{
+  display:grid;
+  grid-template-columns:350px 350px;
+  gap:0;
+  position:relative;
+  width:700px;
+}
+/* Garis gunting di tengah persis */
+.r3-cut-line{
+  position:absolute;
+  top:0;bottom:0;
+  left:350px;
+  transform:translateX(-50%);
+  width:0;
+  border-left:2px dashed #999;
+  z-index:10;pointer-events:none;
+}
+.r3-cut-label{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  writing-mode:vertical-rl;
+  background:#fff;border:1px solid #999;
+  font-size:7px;letter-spacing:.14em;text-transform:uppercase;
+  color:#777;padding:6px 3px;white-space:nowrap;z-index:11;
+  font-family:'Libre Baskerville',serif;border-radius:2px;
+}
+/* Satu strip = 350px lebar, isi penuh dari atas ke bawah */
+.r3-strip{
+  width:350px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+/* Foto slot: lebar penuh strip, tinggi proporsional */
+.r3-photo-slot{
+  width:100%;
+  height:238px;   /* 3 slot × 238px = 714px foto */
+  position:relative;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.r3-photo-slot canvas,.r3-photo-slot img{
+  width:100%;height:100%;object-fit:cover;display:block;
+}
+.r3-photo-num{
+  position:absolute;bottom:5px;right:8px;
+  font-size:11px;font-weight:700;opacity:.3;
+  font-family:'Playfair Display',serif;
+}
+
+/* ══════════════════════════════════════
+   TEMA R3 · BUCIN PINK
+   Strip: pink lembut, frame bunga, judul kursif
+══════════════════════════════════════ */
+#t-r3bucin{ background:#fce8f3; }
+
+.r3bucin-strip{
+  background:#fce8f3;
+  border-left:3px solid #d63384;
+  border-right:3px solid #d63384;
+  border-top:3px solid #d63384;
+  border-bottom:3px solid #d63384;
+}
+/* Header ~55px */
+.r3bucin-head{
+  height:58px;
+  background:linear-gradient(180deg,#f48fb1 0%,#d63384 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;border-bottom:2px solid #ad1457;flex-shrink:0;
+  position:relative;
+}
+.r3bucin-head::before,.r3bucin-head::after{
+  content:'❀';position:absolute;font-size:14px;color:rgba(255,255,255,.45);top:50%;transform:translateY(-50%);
+}
+.r3bucin-head::before{left:8px;}
+.r3bucin-head::after{right:8px;}
+.r3bucin-title{font-family:'Dancing Script',cursive;font-size:26px;color:#fff;font-weight:700;line-height:1;text-shadow:0 2px 6px rgba(150,20,70,.4);}
+.r3bucin-sub{font-size:6.5px;color:rgba(255,255,255,.85);letter-spacing:.2em;text-transform:uppercase;}
+
+/* Divider antar foto ~12px */
+.r3bucin-div{
+  height:12px;flex-shrink:0;
+  background:linear-gradient(90deg,#fce8f3,#f8bbd9,#fce8f3);
+  border-top:1px solid #f48fb1;border-bottom:1px solid #f48fb1;
+  display:flex;align-items:center;justify-content:center;
+  font-size:8px;color:#d63384;letter-spacing:.3em;
+}
+
+/* Footer ~48px */
+.r3bucin-foot{
+  height:50px;flex-shrink:0;
+  background:linear-gradient(180deg,#d63384 0%,#ad1457 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;border-top:2px solid #ad1457;
+  position:relative;
+}
+.r3bucin-foot::before,.r3bucin-foot::after{
+  content:'♥';position:absolute;font-size:12px;color:rgba(255,255,255,.35);top:50%;transform:translateY(-50%);
+}
+.r3bucin-foot::before{left:8px;}
+.r3bucin-foot::after{right:8px;}
+.r3bucin-foot-text{font-family:'Dancing Script',cursive;font-size:15px;color:#fff;letter-spacing:.04em;}
+.r3bucin-foot-sub{font-size:6px;color:rgba(255,255,255,.8);letter-spacing:.16em;text-transform:uppercase;}
+
+#t-r3bucin .r3-cut-line{border-color:#d63384;}
+#t-r3bucin .r3-cut-label{background:#fce8f3;border-color:#d63384;color:#d63384;}
+
+/* ══════════════════════════════════════
+   TEMA R3 · FRIENDS BIRU
+   Strip: biru cerah, bold, energik
+══════════════════════════════════════ */
+#t-r3friends{ background:#deeeff; }
+
+.r3friends-strip{
+  background:#deeeff;
+  border:3px solid #1565c0;
+}
+.r3friends-head{
+  height:58px;
+  background:linear-gradient(180deg,#42a5f5 0%,#1565c0 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;border-bottom:2px solid #0d47a1;flex-shrink:0;
+  position:relative;
+}
+.r3friends-head::before,.r3friends-head::after{
+  content:'★';position:absolute;font-size:14px;color:rgba(255,255,255,.4);top:50%;transform:translateY(-50%);
+}
+.r3friends-head::before{left:8px;}
+.r3friends-head::after{right:8px;}
+.r3friends-title{font-family:'Oswald',sans-serif;font-size:24px;color:#fff;font-weight:700;letter-spacing:.1em;line-height:1;text-shadow:0 2px 5px rgba(5,20,80,.4);}
+.r3friends-sub{font-size:6.5px;color:rgba(255,255,255,.85);letter-spacing:.2em;text-transform:uppercase;}
+
+.r3friends-div{
+  height:12px;flex-shrink:0;
+  background:linear-gradient(90deg,#deeeff,#90caf9,#deeeff);
+  border-top:1px solid #64b5f6;border-bottom:1px solid #64b5f6;
+  display:flex;align-items:center;justify-content:center;
+  font-size:8px;color:#1565c0;letter-spacing:.3em;
+}
+
+.r3friends-foot{
+  height:50px;flex-shrink:0;
+  background:linear-gradient(180deg,#1565c0 0%,#0d47a1 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;border-top:2px solid #0d47a1;position:relative;
+}
+.r3friends-foot::before,.r3friends-foot::after{
+  content:'★';position:absolute;font-size:12px;color:rgba(255,255,255,.3);top:50%;transform:translateY(-50%);
+}
+.r3friends-foot::before{left:8px;}
+.r3friends-foot::after{right:8px;}
+.r3friends-foot-text{font-family:'Oswald',sans-serif;font-size:14px;color:#fff;letter-spacing:.12em;}
+.r3friends-foot-sub{font-size:6px;color:rgba(255,255,255,.8);letter-spacing:.16em;text-transform:uppercase;}
+
+#t-r3friends .r3-cut-line{border-color:#1565c0;}
+#t-r3friends .r3-cut-label{background:#deeeff;border-color:#1565c0;color:#1565c0;}
+
+/* ══════════════════════════════════════
+   TEMA R3 · FREE STYLE (Pelangi)
+   Strip: gradien warna-warni, ceria
+══════════════════════════════════════ */
+#t-r3free{ background:linear-gradient(160deg,#fff9e6,#ffe0f7,#e0f7ff,#e8ffe8); }
+
+.r3free-strip{
+  background:#fff;
+  border:3px solid #7c3aed;
+  overflow:hidden;
+}
+.r3free-head{
+  height:58px;
+  background:linear-gradient(90deg,#f97316,#ec4899,#8b5cf6,#06b6d4);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;border-bottom:2px solid rgba(0,0,0,.15);flex-shrink:0;
+  position:relative;
+}
+.r3free-head::before,.r3free-head::after{
+  content:'✦';position:absolute;font-size:14px;color:rgba(255,255,255,.5);top:50%;transform:translateY(-50%);
+}
+.r3free-head::before{left:8px;}
+.r3free-head::after{right:8px;}
+.r3free-title{font-family:'Anton',sans-serif;font-size:24px;color:#fff;letter-spacing:.08em;line-height:1;text-shadow:1px 1px 0 rgba(0,0,0,.3);}
+.r3free-sub{font-size:6.5px;color:rgba(255,255,255,.9);letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.2);}
+
+/* divider 1 — oranye-pink */
+.r3free-div1{
+  height:12px;flex-shrink:0;
+  background:linear-gradient(90deg,#fde68a,#f97316,#ec4899,#fde68a);
+  display:flex;align-items:center;justify-content:center;
+  font-size:7px;color:#fff;letter-spacing:.25em;text-shadow:0 1px 2px rgba(0,0,0,.2);
+}
+/* divider 2 — biru-hijau */
+.r3free-div2{
+  height:12px;flex-shrink:0;
+  background:linear-gradient(90deg,#a7f3d0,#06b6d4,#8b5cf6,#a7f3d0);
+  display:flex;align-items:center;justify-content:center;
+  font-size:7px;color:#fff;letter-spacing:.25em;text-shadow:0 1px 2px rgba(0,0,0,.2);
+}
+
+.r3free-foot{
+  height:50px;flex-shrink:0;
+  background:linear-gradient(90deg,#8b5cf6,#ec4899,#f97316,#06b6d4);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;border-top:2px solid rgba(0,0,0,.15);position:relative;
+}
+.r3free-foot::before,.r3free-foot::after{
+  content:'✦';position:absolute;font-size:12px;color:rgba(255,255,255,.45);top:50%;transform:translateY(-50%);
+}
+.r3free-foot::before{left:8px;}
+.r3free-foot::after{right:8px;}
+.r3free-foot-text{font-family:'Anton',sans-serif;font-size:14px;color:#fff;letter-spacing:.1em;text-shadow:1px 1px 0 rgba(0,0,0,.25);}
+.r3free-foot-sub{font-size:6px;color:rgba(255,255,255,.9);letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.2);}
+
+#t-r3free .r3-cut-line{border-color:#7c3aed;}
+#t-r3free .r3-cut-label{background:#f5f3ff;border-color:#7c3aed;color:#7c3aed;}
+
+/* ══════════════════════════════════════
+   R3 PHOTO SLOT — FRAME SHAPES
+   Default: square (no clip). Shapes dipasang lewat JS dengan class
+══════════════════════════════════════ */
+.r3-photo-slot canvas,
+.r3-photo-slot .empty-ph {
+  transition: clip-path 0.4s ease;
+}
+
+/* Shape: circle */
+.r3-frame-circle .r3-photo-slot {
+  border-radius: 50%;
+  overflow: hidden;
+}
+.r3-frame-circle .r3-photo-slot canvas,
+.r3-frame-circle .r3-photo-slot .empty-ph {
+  clip-path: ellipse(50% 50% at 50% 50%);
+}
+
+/* Shape: love / heart — pakai SVG clipPath via JS */
+.r3-frame-love .r3-photo-slot {
+  overflow: hidden;
+}
+.r3-frame-love .r3-photo-slot canvas,
+.r3-frame-love .r3-photo-slot .empty-ph {
+  clip-path: url(#heartClip);
+}
+
+/* Shape: hexagon */
+.r3-frame-hexagon .r3-photo-slot canvas,
+.r3-frame-hexagon .r3-photo-slot .empty-ph {
+  clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+
+/* ════════════════════════════════════════════════════════
+   EMPTY PLACEHOLDERS (all themes)
+════════════════════════════════════════════════════════ */
+.empty-ph{
+  width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  color:#aaa;font-size:11px;font-style:italic;
+  background:rgba(128,128,128,.15);
+}
+
+/* ══════════════════════════════════════
+   R3 FRAME SHAPE SELECTOR
+══════════════════════════════════════ */
+.r3-frame-picker{
+  display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+  margin-bottom:16px;align-items:center;
+}
+.r3-frame-picker label{color:#888;font-size:11px;letter-spacing:.1em;text-transform:uppercase;}
+.frame-btn{
+  padding:6px 14px;border:2px solid #444;background:transparent;
+  color:#ccc;cursor:pointer;border-radius:3px;
+  font-family:'Libre Baskerville',serif;font-size:12px;
+  letter-spacing:.04em;transition:all .25s;
+}
+.frame-btn:hover{border-color:#aaa;color:#fff;}
+.frame-btn.active{background:#f5f0e8;color:#111;border-color:#f5f0e8;font-weight:700;}
+
+/* ════════════════════════════════════════════════════════
+   SIZE SELECTOR
+   A4 = 210×297mm @ 300dpi = 2480×3508px → lebar layar 700px (scale 1)
+   A3 = 297×420mm @ 300dpi = 3508×4961px → scale 1.414 dari A4
+════════════════════════════════════════════════════════ */
+.size-picker{
+  display:flex;gap:8px;justify-content:center;align-items:center;
+  margin-bottom:16px;
+}
+.size-picker label{color:#888;font-size:11px;letter-spacing:.1em;text-transform:uppercase;}
+.size-btn{
+  padding:6px 18px;border:2px solid #444;background:transparent;
+  color:#ccc;cursor:pointer;border-radius:3px;
+  font-family:'Libre Baskerville',serif;font-size:11px;
+  letter-spacing:.06em;transition:all .25s;
+}
+.size-btn:hover{border-color:#aaa;color:#fff;}
+.size-btn.active{background:#f5f0e8;color:#111;border-color:#f5f0e8;font-weight:700;}
+
+/* A3 badge indicator on result */
+.size-badge{
+  display:inline-block;
+  font-family:'Libre Baskerville',serif;font-size:9px;letter-spacing:.18em;
+  text-transform:uppercase;color:#888;border:1px solid #333;
+  padding:2px 10px;margin-bottom:8px;
+}
+
+/* ════════════════════════════════════════════════════════
+   WA MODAL
+════════════════════════════════════════════════════════ */
+#wa-modal{
+  display:none;position:fixed;inset:0;z-index:9999;
+  background:rgba(0,0,0,.78);align-items:center;justify-content:center;
+}
+#wa-modal.open{display:flex;}
+.wa-box{
+  background:#1e1b18;border:1px solid #444;border-radius:6px;
+  padding:28px 32px;width:440px;max-width:95vw;
+  font-family:'Libre Baskerville',serif;color:#f0ece4;
+  position:relative;box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+.wa-box h3{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:4px;color:#f5f0e8;}
+.wa-box .wa-sub{font-size:10px;color:#666;margin-bottom:20px;line-height:1.6;font-style:italic;}
+.wa-form-row{margin-bottom:14px;}
+.wa-form-row label{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#888;margin-bottom:5px;}
+.wa-form-row input{
+  width:100%;background:#111;border:1px solid #444;color:#f0ece4;
+  padding:10px 12px;font-family:'Libre Baskerville',serif;font-size:13px;
+  border-radius:3px;outline:none;letter-spacing:.04em;
+}
+.wa-form-row input:focus{border-color:#25d366;}
+.wa-form-row input::placeholder{color:#555;}
+.wa-preview{
+  width:100%;height:120px;background:#111;border:1px solid #333;
+  border-radius:3px;overflow:hidden;margin-bottom:16px;position:relative;
+}
+.wa-preview img{width:100%;height:100%;object-fit:contain;display:block;}
+.wa-preview-label{position:absolute;top:5px;left:8px;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:#555;}
+.wa-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+.btn-wa{
+  background:#25d366;color:#fff;border:2px solid #1da851;
+  padding:11px 22px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  cursor:pointer;border-radius:3px;transition:all .2s;
+  font-family:'Libre Baskerville',serif;flex:1;
+}
+.btn-wa:hover{background:#1da851;}
+.btn-wa:disabled{opacity:.4;cursor:not-allowed;}
+.btn-cancel-wa{
+  background:transparent;color:#888;border:2px solid #444;
+  padding:11px 18px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  cursor:pointer;border-radius:3px;font-family:'Libre Baskerville',serif;
+}
+.btn-cancel-wa:hover{color:#ccc;border-color:#888;}
+#wa-status{margin-top:10px;font-size:10px;font-style:italic;color:#888;min-height:16px;text-align:center;line-height:1.5;}
+.wa-step{
+  display:flex;gap:10px;align-items:flex-start;
+  background:rgba(37,211,102,.06);border:1px solid rgba(37,211,102,.18);
+  border-radius:4px;padding:10px 12px;margin-bottom:14px;
+}
+.wa-step-num{
+  width:20px;height:20px;border-radius:50%;background:#25d366;color:#fff;
+  font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:1px;
+}
+.wa-step-text{font-size:10px;color:#999;line-height:1.55;}
+.wa-step-text strong{color:#ccc;display:block;margin-bottom:1px;}
+
+/* responsive */
+@media(max-width:720px){
+  #t-newspaper,#t-floral,#t-luxury,#t-japan,#t-film,#t-sport,#t-telegram,#t-polosan{width:100%;}
+  .np-headline,.fl-title,.lx-title,.jp-title-main{font-size:36px;}
+  .polaroid-row{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+
+<!-- SVG ClipPath definitions -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden;">
+  <defs>
+    <clipPath id="heartClip" clipPathUnits="objectBoundingBox">
+      <path d="M 0.5,0.95
+               C 0.18,0.75 0,0.58 0,0.38
+               C 0,0.20 0.12,0.08 0.27,0.08
+               C 0.36,0.08 0.44,0.13 0.5,0.21
+               C 0.56,0.13 0.64,0.08 0.73,0.08
+               C 0.88,0.08 1,0.20 1,0.38
+               C 1,0.58 0.82,0.75 0.5,0.95 Z"/>
+    </clipPath>
+  </defs>
+</svg>
+
+<!-- ══════════ APP HEADER ══════════ -->
+<div class="app-header">
+  <div class="app-title">GarkevStudio</div>
+  <div class="app-sub">Photobox · Gresik Kota Baru · Jawa Timur</div>
+</div>
+
+<!-- ══════════ THEME PICKER ══════════ -->
+<div class="theme-picker">
+  <button class="theme-btn active" onclick="setTheme('polosan',this)">Polosan</button>
+  <button class="theme-btn" onclick="setTheme('newspaper',this)">Koran Klasik</button>
+  <button class="theme-btn" onclick="setTheme('floral',this)">Floral Vintage</button>
+  <button class="theme-btn" onclick="setTheme('luxury',this)">Dark Luxury Gold</button>
+  <button class="theme-btn" onclick="setTheme('japan',this)">Japanese Minimal</button>
+  <button class="theme-btn" onclick="setTheme('film',this)">Film Strip</button>
+  <button class="theme-btn" onclick="setTheme('sport',this)">Tabloid Sport</button>
+  <button class="theme-btn" onclick="setTheme('telegram',this)">Koran Retro</button>
+  <button class="theme-btn" onclick="setTheme('bandargrisse',this)">Bandar Grisse</button>
+  <button class="theme-btn" onclick="setTheme('alunalun',this)">Alun-Alun Gresik</button>
+  <button class="theme-btn" onclick="setTheme('yogya',this)">Yogyakarta</button>
+  <button class="theme-btn" onclick="setTheme('surabaya',this)">Surabaya</button>
+  <button class="theme-btn" onclick="setTheme('bandung',this)">Bandung</button>
+  <button class="theme-btn" onclick="setTheme('aboutyou',this)">About You</button>
+  <button class="theme-btn" onclick="setTheme('myfriends',this)">My Friends</button>
+  <button class="theme-btn" onclick="setTheme('r3bucin',this)">R3 · Bucin Pink</button>
+  <button class="theme-btn" onclick="setTheme('r3friends',this)">R3 · Friends Biru</button>
+  <button class="theme-btn" onclick="setTheme('r3free',this)">R3 · Free Style</button>
+</div>
+
+<!-- ══════════ SIZE PICKER ══════════ -->
+<div class="size-picker">
+  <label>Ukuran Cetak:</label>
+  <button class="size-btn active" id="sizeA3" onclick="setSize('a3',this)">A3</button>
+  <button class="size-btn" id="sizeR3" onclick="setSize('r3',this)">R3 (Foto)</button>
+</div>
+
+<!-- ══════════ R3 FRAME SHAPE PICKER ══════════ -->
+<div class="r3-frame-picker" id="r3-frame-picker" style="display:none;">
+  <label>Bingkai R3:</label>
+  <button class="frame-btn active" onclick="setFrameShape('square',this)">Kotak</button>
+  <button class="frame-btn" onclick="setFrameShape('circle',this)">Bulat</button>
+  <button class="frame-btn" onclick="setFrameShape('love',this)">Love</button>
+  <button class="frame-btn" onclick="setFrameShape('hexagon',this)">Hexagon</button>
+</div>
+
+<!-- ══════════ SESSION BADGE ══════════ -->
+<div class="session-badge" id="session-badge">
+  <span>📸 Sesi tersimpan:</span>
+  <span class="badge-count" id="session-count">0</span>
+  <span>set foto</span>
+</div>
+
+<!-- ══════════ CAMERA PANEL ══════════ -->
+<div id="camera-panel">
+  <div class="cam-wrap">
+    <div id="cam-off">
+      <span><svg width="46" height="46" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="13" width="40" height="28" rx="4" stroke="#444" stroke-width="2.5"/><circle cx="23" cy="27" r="9" stroke="#444" stroke-width="2.5"/><circle cx="23" cy="27" r="5" stroke="#444" stroke-width="2"/><path d="M15 13 L18 7 H28 L31 13" stroke="#444" stroke-width="2.2" fill="none"/><circle cx="37" cy="20" r="2" fill="#444"/></svg></span>
+      <p>Kamera belum aktif — tekan "Aktifkan Kamera"</p>
+    </div>
+    <video id="video" autoplay playsinline style="display:none;"></video>
+    <div id="countdown-overlay">
+      <div id="countdown-num">3</div>
+      <div id="shot-label">Foto 1 dari 3</div>
+    </div>
+    <div id="flash"></div>
+  </div>
+  <div class="shot-strip">
+    <div class="shot-dot" id="dot0"></div>
+    <div class="shot-dot" id="dot1"></div>
+    <div class="shot-dot" id="dot2"></div>
+  </div>
+  <div class="controls">
+    <button class="btn btn-secondary" id="btnCam" onclick="startCamera()"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-2px;margin-right:5px"><rect x="1" y="4" width="14" height="10" rx="2"/><circle cx="8" cy="9.5" r="3"/><path d="M5 4 L6.5 2 H9.5 L11 4" stroke="currentColor" fill="none"/><circle cx="12.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg>Aktifkan Kamera</button>
+    <div class="ctrl-wrap"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-2px;margin-right:4px"><circle cx="8" cy="9" r="6"/><path d="M8 6 L8 9 L10.5 11" stroke-linecap="round"/><path d="M6 1 L10 1" stroke-linecap="round"/><path d="M8 1 L8 3" stroke-linecap="round"/></svg>
+      <select id="timerSel">
+        <option value="3">3 detik</option>
+        <option value="5" selected>5 detik</option>
+        <option value="10">10 detik</option>
+      </select>
+    </div>
+    <div class="ctrl-wrap"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" style="vertical-align:-2px;margin-right:4px"><rect x="1" y="3" width="14" height="10" rx="1"/><rect x="1" y="3" width="2" height="10" fill="currentColor" stroke="none"/><rect x="13" y="3" width="2" height="10" fill="currentColor" stroke="none"/><rect x="1.5" y="4.5" width="1" height="1.5" fill="#fff" stroke="none" rx=".2"/><rect x="1.5" y="7.5" width="1" height="1.5" fill="#fff" stroke="none" rx=".2"/><rect x="1.5" y="10.5" width="1" height="1.5" fill="#fff" stroke="none" rx=".2"/><rect x="13.5" y="4.5" width="1" height="1.5" fill="#fff" stroke="none" rx=".2"/><rect x="13.5" y="7.5" width="1" height="1.5" fill="#fff" stroke="none" rx=".2"/><rect x="13.5" y="10.5" width="1" height="1.5" fill="#fff" stroke="none" rx=".2"/></svg>
+      <select id="filterSel" onchange="applyFilter()">
+        <option value="none">Warna Asli</option>
+        <option value="grayscale(100%) contrast(1.1)">Hitam Putih</option>
+        <option value="sepia(90%) contrast(1.05)">Sepia</option>
+        <option value="grayscale(100%) contrast(1.4)">High Contrast</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" id="btnStart" onclick="startSession()" disabled>▶ Mulai Sesi Foto</button>
+    <button class="btn btn-secondary" id="btnReset" onclick="resetAll()" style="display:none">↺ Ulangi</button>
+  </div>
+  <div id="status-msg">Aktifkan kamera untuk memulai.</div>
+  <!-- ══ TOMBOL POST-SESI ══ -->
+  <div id="post-session-controls">
+    <button class="btn btn-continue" onclick="continueSession()">Lanjut Foto</button>
+    <button class="btn btn-finish" onclick="finishAll()">Selesai &amp; Lihat Semua</button>
+    <button class="btn btn-secondary" onclick="resetAll()">Ulangi dari Awal</button>
+  </div>
+</div>
+
+<canvas id="captureCanvas" style="display:none;"></canvas>
+
+<!-- ══════════ RESULT SECTION ══════════ -->
+<div id="result-section">
+  <div class="result-label">✦ Hasil Foto Anda ✦</div>
+  <div class="size-badge" id="size-badge-label">Ukuran: A4</div>
+
+  <!-- TEMA 0: POLOSAN -->
+  <div id="t-polosan" class="theme-result">
+    <div class="po-header">
+      <div class="po-studio">GarkevStudio</div>
+      <div class="po-sub">Photobox · Gresik Kota Baru · Jawa Timur</div>
+    </div>
+    <div class="po-grid">
+      <div class="po-photo" id="po-p1"><div class="empty-ph">[ Foto ]</div></div>
+    </div>
+    <div class="po-footer">
+      <span>@garkevstudio</span>
+      <span class="po-footer-mid">GarkevStudio</span>
+      <span id="po-tanggal">—</span>
+    </div>
+  </div>
+
+  <!-- TEMA 1: KORAN -->
+  <div id="t-newspaper" class="theme-result" style="display:none;">
+    <div class="np-top-strip">
+      <span>Breaking News</span>
+      <strong style="font-family:'UnifrakturMaguntia',cursive;font-size:14px;">GarkevStudio</strong>
+      <span>Special Issue</span>
+    </div>
+    <div class="np-masthead"><div class="np-mastname">GarkevStudio</div></div>
+    <hr class="np-drule">
+    <div class="np-kicker">
+      <span>Vol.01, No. 1</span><span>↘</span>
+      <span>Foto &amp; Kenangan</span><span>↘</span>
+      <span id="np-tanggal">—</span>
+    </div>
+    <div class="np-headline">GRESIK<br>KOTA BARU</div>
+    <div class="np-photo-main" id="np-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+    <div class="np-mid">
+      <div class="np-mid-logo">
+        <img src="wilmar.png" width="50" height="50" alt="logo">
+      </div>
+      <div class="np-mid-title"><h2>Gresik Kota Baru:<br>Kota yang Tumbuh,<br>Momen yang Abadi</h2></div>
+      <div class="np-mid-tag"><span>PHOTOBOX<br>MEMORIES</span></div>
+    </div>
+    <div class="np-grid">
+      <div class="np-col">
+        <div class="np-photo-sm" id="np-sm1"><div class="empty-ph">[ Foto 2 ]</div><span class="stamp-num">01</span></div>
+        <p>Di sudut kota yang terus berkembang, Gresik Kota Baru menjadi latar kisah baru. Di antara gedung muda dan jalan lebar, kenangan tumbuh bersama langkah kaki yang menapak penuh semangat.</p>
+      </div>
+      <div class="np-col">
+        <div class="np-center-box" id="np-gresik-box">
+          <div class="cb-label">— Studio Pilihan Anda —</div>
+          <div class="cb-name" style="font-family:'UnifrakturMaguntia',cursive;font-size:20px;line-height:1;margin-bottom:3px;">GarkevStudio</div>
+          <p>Mengabadikan setiap momen<br>di Gresik Kota Baru.</p>
+          <div style="margin-top:6px;width:100%;height:68px;overflow:hidden;border:1px solid #1a1410;">
+            <img src="gresik.jpg" alt="Gresik Kota Baru" style="width:100%;height:100%;object-fit:cover;display:block;filter:sepia(15%) contrast(1.05);">
+          </div>
+        </div>
+        <p style="margin-top:5px;font-size:7.8px;line-height:1.55;text-align:justify;">Gresik Kota Baru hadir sebagai kawasan modern yang menyimpan wajah baru Gresik — kota industri yang kini memeluk gaya hidup dan kenangan hangat bersama orang-orang tercinta.</p>
+      </div>
+      <div class="np-col">
+        <p style="font-size:7.8px;line-height:1.55;text-align:justify;">Setiap foto yang tercetak membawa pulang serpihan waktu. Momen bersama keluarga, teman, dan pasangan — semuanya layak diabadikan dengan kualitas terbaik oleh GarkevStudio.</p>
+        <div class="np-photo-sm" style="margin-top:5px;" id="np-sm2"><div class="empty-ph">[ Foto 3 ]</div><span class="stamp-num">02</span></div>
+      </div>
+    </div>
+    <div class="np-footer">
+      <span>@garkevstudio</span>
+      <span>Gresik Kota Baru — Jawa Timur</span>
+      <span id="np-page">Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA 2: FLORAL VINTAGE -->
+  <div id="t-floral" class="theme-result" style="display:none;">
+    <span class="fl-corner-tr">❀</span>
+    <span class="fl-corner-bl">❀</span>
+    <div class="fl-top">
+      <div class="fl-studio">GarkevStudio</div>
+      <div class="fl-title">Gresik Kota Baru</div>
+      <div class="fl-rule"></div>
+      <div class="fl-loc">✦ Foto &amp; Kenangan · Jawa Timur ✦</div>
+    </div>
+    <div class="fl-main-photo" id="fl-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+    <div class="fl-grid">
+      <div>
+        <div class="fl-sm-photo" id="fl-sm1"><div class="empty-ph">[ Foto 2 ]</div><div class="fl-sm-label">Kenangan ❀</div></div>
+      </div>
+      <div class="fl-center-text">
+        <span class="ornament">✿ ❀ ✿</span>
+        <div class="fc-name">GarkevStudio</div>
+        <div class="fl-rule" style="margin:4px auto;"></div>
+        <p>Mengabadikan setiap<br>momen indah bersama<br>orang tersayang<br>di Gresik Kota Baru.</p>
+        <div style="margin-top:6px;width:100%;height:60px;overflow:hidden;border:1px solid #c8a47a;">
+          <img src="gresik.jpg" alt="Gresik Kota Baru" style="width:100%;height:100%;object-fit:cover;display:block;filter:sepia(25%) contrast(1.05);">
+        </div>
+      </div>
+      <div>
+        <div class="fl-sm-photo" id="fl-sm2"><div class="empty-ph">[ Foto 3 ]</div><div class="fl-sm-label">Abadi ✿</div></div>
+      </div>
+    </div>
+    <div class="fl-footer">
+      <span>@garkevstudio</span>
+      <span class="fl-footer-mid">GarkevStudio ✦ Gresik</span>
+      <span id="fl-tanggal">—</span>
+    </div>
+  </div>
+
+  <!-- TEMA 3: DARK LUXURY GOLD -->
+  <div id="t-luxury" class="theme-result" style="display:none;">
+    <span class="lx-ornament tl">◈</span>
+    <span class="lx-ornament tr">◈</span>
+    <span class="lx-ornament bl">◈</span>
+    <span class="lx-ornament br">◈</span>
+    <div class="lx-top">
+      <div class="lx-sub">✦ Studio Foto Premium ✦</div>
+      <div class="lx-title">GRESIK KOTA BARU</div>
+      <div class="lx-gold-rule"></div>
+      <div class="lx-loc">GarkevStudio · Jawa Timur</div>
+    </div>
+    <div class="lx-main-photo" id="lx-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+    <div class="lx-grid">
+      <div>
+        <div class="lx-sm" id="lx-sm1"><div class="empty-ph">[ Foto 2 ]</div></div>
+      </div>
+      <div class="lx-center">
+        <div class="lc-diamond">◆</div>
+        <div class="lc-name">Garkev<br>Studio</div>
+        <div class="lc-diamond" style="font-size:8px;letter-spacing:.2em;color:#7a6230;margin-top:2px;">✦ GRESIK ✦</div>
+        <p style="margin-top:4px;">Mengabadikan setiap momen berharga dengan sentuhan premium dan estetika tak terlupakan.</p>
+        <div style="margin-top:6px;width:100%;height:60px;overflow:hidden;border:1px solid rgba(180,140,60,.4);">
+          <img src="gresik.jpg" alt="Gresik Kota Baru" style="width:100%;height:100%;object-fit:cover;display:block;filter:sepia(15%) contrast(1.1) brightness(.85);">
+        </div>
+      </div>
+      <div>
+        <div class="lx-sm" id="lx-sm2"><div class="empty-ph">[ Foto 3 ]</div></div>
+      </div>
+    </div>
+    <div class="lx-info">
+      <div class="lx-info-box">
+        <div class="ib-head">Tentang Studio</div>
+        GarkevStudio hadir membawa pengalaman foto terbaik di jantung Gresik Kota Baru dengan konsep premium dan hasil berkelas.
+      </div>
+      <div class="lx-info-box">
+        <div class="ib-head">Gresik Kota Baru</div>
+        Kawasan modern yang menjadi wajah baru Gresik — kota industri yang kini memeluk gaya hidup kontemporer dan kenangan hangat.
+      </div>
+      <div class="lx-info-box">
+        <div class="ib-head">Kenangan Abadi</div>
+        Setiap frame yang kami abadikan adalah cerita yang layak dikenang — untuk keluarga, sahabat, dan pasangan tercinta.
+      </div>
+    </div>
+    <div class="lx-footer">
+      <span>@garkevstudio</span>
+      <span id="lx-tanggal">—</span>
+      <span>Gresik · Jawa Timur</span>
+    </div>
+  </div>
+
+  <!-- TEMA 4: JAPANESE MINIMAL -->
+  <div id="t-japan" class="theme-result" style="display:none;">
+    <div class="jp-header">
+      <div class="jp-left-head">
+        <div class="jp-red-tag">Special Issue</div>
+        <div class="jp-title-main">GRESIK<br>KOTA BARU</div>
+        <div class="jp-title-sub">Foto &amp; Kenangan · Jawa Timur</div>
+      </div>
+      <div class="jp-right-head">
+        <div class="jp-studio-name">GARKEV<br>STUDIO</div>
+        <div class="jp-studio-sub">Photobox Premium</div>
+        <div class="jp-meta" id="jp-tanggal">—</div>
+      </div>
+    </div>
+    <div class="jp-main-photo" id="jp-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+    <div class="jp-bottom">
+      <div>
+        <div class="jp-sm-photo" data-num="01" id="jp-sm1"><div class="empty-ph">[ Foto 2 ]</div></div>
+        <div class="jp-sm-caption">Di sudut kota yang terus berkembang, kenangan tumbuh bersama langkah kaki yang menapak penuh semangat.</div>
+      </div>
+      <div class="jp-center-block">
+        <div class="jp-center-text">
+          <div class="jc-red">✦ Studio Pilihan ✦</div>
+          <div class="jp-rule-short"></div>
+          <div class="jc-name">Garkev<br>Studio</div>
+          <div class="jp-rule-short"></div>
+          <p>Mengabadikan setiap momen indah di Gresik Kota Baru dengan sentuhan terbaik.</p>
+          <div style="margin-top:6px;width:100%;height:56px;overflow:hidden;border:1px solid #c0392b;">
+            <img src="gresik.jpg" alt="Gresik Kota Baru" style="width:100%;height:100%;object-fit:cover;display:block;">
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="jp-sm-photo" data-num="02" id="jp-sm2"><div class="empty-ph">[ Foto 3 ]</div></div>
+        <div class="jp-sm-caption">Momen bersama keluarga dan sahabat — semua layak diabadikan dengan kualitas terbaik.</div>
+      </div>
+    </div>
+    <div class="jp-footer">
+      <span class="jp-footer-red">@garkevstudio</span>
+      <span>Gresik Kota Baru</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA 5: FILM STRIP -->
+  <div id="t-film" class="theme-result" style="display:none;">
+    <div class="film-holes" id="film-holes-top"></div>
+    <div class="film-body">
+      <div class="film-header">
+        <div class="film-studio">GarkevStudio · Photobox</div>
+        <div class="film-title">GRESIK KOTA BARU</div>
+        <div class="film-loc">Jawa Timur · Indonesia</div>
+      </div>
+      <div class="polaroid-row">
+        <div class="polaroid">
+          <div class="polaroid-img" id="film-p1"><div class="empty-ph" style="background:#ddd;color:#888;">[ Foto 1 ]</div></div>
+          <div class="polaroid-caption">Momen Pertama ♡</div>
+        </div>
+        <div class="polaroid">
+          <div class="polaroid-img" id="film-p2"><div class="empty-ph" style="background:#ddd;color:#888;">[ Foto 2 ]</div></div>
+          <div class="polaroid-caption">Kenangan Indah ♡</div>
+        </div>
+        <div class="polaroid">
+          <div class="polaroid-img" id="film-p3"><div class="empty-ph" style="background:#ddd;color:#888;">[ Foto 3 ]</div></div>
+          <div class="polaroid-caption">Abadi Selamanya ♡</div>
+        </div>
+      </div>
+      <div class="film-footer">
+        <span>@garkevstudio</span>
+        <span class="film-footer-center">GarkevStudio</span>
+        <span id="film-tanggal">—</span>
+      </div>
+      <div style="margin-top:12px;border-top:1px solid #2a2a2a;padding-top:10px;display:flex;align-items:center;gap:10px;">
+        <div style="font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:#555;flex-shrink:0;">Foto<br>Gresik</div>
+        <div style="flex:1;height:56px;overflow:hidden;border:1px solid #333;">
+          <img src="gresik.jpg" alt="Gresik Kota Baru" style="width:100%;height:100%;object-fit:cover;display:block;">
+        </div>
+      </div>
+    </div>
+    <div class="film-holes" id="film-holes-bot"></div>
+  </div>
+
+  <!-- TEMA 6: TABLOID SPORT -->
+  <div id="t-sport" class="theme-result" style="display:none;">
+    <div class="sp-topbar">
+      <span>Gresik · Jawa Timur</span>
+      <span class="sp-topbar-center">GARKEV PHOTOBOX</span>
+      <span id="sp-tanggal">—</span>
+    </div>
+    <div class="sp-masthead">
+      <div class="sp-mastname">GARKEV<span>SPORT</span></div>
+      <div class="sp-tagline">Cetak Momen · Abadikan Kenangan · Gresik Kota Baru</div>
+    </div>
+    <div class="sp-kicker">
+      <span>Breaking Photo</span><span>★</span><span>Edisi Spesial Photobox</span><span>★</span><span>Vol. 01 · No. 01</span>
+    </div>
+    <div class="sp-content">
+      <div class="sp-headline">GRESIK<br><span>KOTA</span><br>BARU</div>
+      <div class="sp-main-photo" id="sp-main">
+        <div class="empty-ph">[ Foto 1 ]</div>
+        <div class="sp-photo-tag">FOTO UTAMA</div>
+      </div>
+      <div class="sp-cols">
+        <div class="sp-text-col">
+          <p><strong>GRESIK KOTA BARU —</strong> Setiap detik berharga ketika diabadikan bersama orang-orang tersayang. GarkevStudio hadir sebagai ruang untuk merayakan momen — tawa, canda, dan kebersamaan yang tak ternilai harganya.</p>
+          <p>Dengan sentuhan profesional dan atmosfer yang menyenangkan, studio foto ini telah menjadi pilihan utama warga Gresik untuk sesi foto yang berkesan. Setiap gambar adalah cerita yang layak diceritakan.</p>
+          <p>Photobox GarkevStudio menghadirkan pengalaman foto instan dengan berbagai tema menarik — dari klasik hingga modern, semua tersedia hanya untuk Anda.</p>
+        </div>
+        <div class="sp-side-col">
+          <div class="sp-sm-photo" id="sp-sm1">
+            <div class="empty-ph">[ Foto 2 ]</div>
+            <div class="sp-sm-num">02</div>
+          </div>
+          <div class="sp-scorecard">
+            <div class="sc-title">★ Studio ★</div>
+            <div class="sc-name">GARKEV<br>STUDIO</div>
+            <div class="sc-sub">Gresik Kota Baru · Jawa Timur</div>
+            <div style="margin-top:6px;width:100%;height:50px;overflow:hidden;border:1px solid #cc0000;">
+              <img src="gresik.jpg" alt="Gresik Kota Baru" style="width:100%;height:100%;object-fit:cover;display:block;">
+            </div>
+          </div>
+          <div class="sp-sm-photo" id="sp-sm2">
+            <div class="empty-ph">[ Foto 3 ]</div>
+            <div class="sp-sm-num">03</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sp-footer-bar">
+      <span class="sf-red">@garkevstudio</span>
+      <span>Gresik Kota Baru — Jawa Timur</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA 7: KORAN RETRO TELEGRAM -->
+  <div id="t-telegram" class="theme-result" style="display:none;">
+    <div class="tg-border-inner"></div>
+    <div class="tg-header">
+      <div class="tg-vol-line">
+        <span>Vol. 01, No. 001</span>
+        <span id="tg-tanggal">—</span>
+        <span>Edisi Photobox</span>
+      </div>
+      <div class="tg-mastname">The Garkev Gazette</div>
+      <div class="tg-sub-strip">Gresik Kota Baru · Studio Foto &amp; Kenangan · Jawa Timur</div>
+    </div>
+    <div class="tg-headline-bar">
+      <div class="tg-headline-eyebrow">Edisi Khusus</div>
+      <div class="tg-headline-inner">
+        <div class="tg-headline-top">Sesi Foto Bersama — GarkevStudio Photobox</div>
+        <div class="tg-headline-main">GRESIK<br>KOTA BARU</div>
+        <div class="tg-headline-deck"><em>"Setiap foto adalah jendela waktu — GarkevStudio, Gresik."</em></div>
+      </div>
+    </div>
+    <div class="tg-body">
+      <div class="tg-left-col">
+        <div class="tg-main-photo" id="tg-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+        <div class="tg-photo-caption">Sesi foto bersama di GarkevStudio Photobox · Gresik Kota Baru</div>
+        <div class="tg-left-text">
+          <strong style="font-size:8.5px;display:block;text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid #ccc;padding-bottom:3px;margin-bottom:5px;">Dari Studio</strong>
+          <p>GarkevStudio hadir di jantung Gresik Kota Baru membawa pengalaman foto terbaik. Dengan berbagai tema koran klasik dan modern, setiap sesi foto menjadi kenangan tak terlupakan yang layak disimpan seumur hidup.</p>
+        </div>
+        <div class="tg-center-ad">
+          <div class="ca-orn">✦ ◈ ✦</div>
+          <div class="ca-name">GarkevStudio</div>
+          <div class="ca-sub">Photobox Premium · Gresik</div>
+        </div>
+      </div>
+      <div class="tg-right-col">
+        <div class="tg-photo-cell" id="tg-sm1">
+          <div class="empty-ph">[ Foto 2 ]</div>
+          <div class="tg-cell-num">I</div>
+        </div>
+        <div class="tg-photo-cell" id="tg-sm2">
+          <div class="empty-ph">[ Foto 3 ]</div>
+          <div class="tg-cell-num">II</div>
+        </div>
+      </div>
+    </div>
+    <div class="tg-footer">
+      <span>@garkevstudio</span>
+      <span>The Garkev Gazette · Gresik Kota Baru</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA KORAN: BANDAR GRISSE -->
+  <div id="t-bandargrisse" class="theme-result" style="display:none;">
+    <div class="bg-top">
+      <span>Edisi Khusus Photobox</span>
+      <strong style="font-family:'UnifrakturMaguntia',cursive;font-size:14px;">GarkevStudio</strong>
+      <span id="bg-tanggal">—</span>
+    </div>
+    <div class="bg-mastname">The Bandar Grisse Post</div>
+    <div class="bg-sub">Bandar Grisse · Gresik Lama · Studio Foto &amp; Kenangan · Jawa Timur</div>
+    <div class="bg-headline">BANDAR<br>GRISSE</div>
+    <!-- Split: foto utama kiri besar + kolom kanan foto kecil + studio box -->
+    <div class="bg-split">
+      <div class="bg-photo-main" id="bg-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+      <div class="bg-right-stack">
+        <div class="bg-photo-sm" id="bg-sm1"><div class="empty-ph">[ Foto 2 ]</div></div>
+        <div class="bg-center-box">
+          <div style="font-size:8px;font-style:italic;margin-bottom:4px;color:#5a4030;">— Studio Pilihan Anda —</div>
+          <div class="bc-name">GarkevStudio</div>
+          <p>Mengabadikan kenangan<br>di tanah bersejarah Gresik.</p>
+        </div>
+      </div>
+    </div>
+    <div class="koran-mid bg-style"><div class="koran-mid-title">Bandar Grisse:<br>Pelabuhan Tua<br>yang Abadi</div><div class="koran-mid-tag"><span>PHOTOBOX<br>MEMORIES</span></div></div>
+    <div class="bg-cols">
+      <div class="bg-col">
+        <p>Bandar Grisse — pelabuhan tua yang menjadi cikal bakal Kota Gresik. Di tepi pantai berlumpur ini, jejak pedagang dari Tiongkok, Gujarat, dan Arab menyatu dalam harmoni budaya yang abadi.</p>
+      </div>
+      <div class="bg-col">
+        <div class="bg-photo-sm" id="bg-sm2" style="height:80px;margin-bottom:5px;"><div class="empty-ph">[ Foto 3 ]</div></div>
+        <p style="font-size:7.8px;line-height:1.55;text-align:justify;">Kota Gresik, dengan pelabuhan Bandar Grisse-nya yang legendaris, menyimpan ribuan kisah pelaut dan pedagang masa lalu.</p>
+      </div>
+      <div class="bg-col">
+        <p>Aroma laut dan semilir angin Bandar Grisse mengiringi setiap sesi foto bersama orang-orang tercinta. Kenangan yang tercetak di sini membawa pulang serpihan waktu yang tak ternilai harganya.</p>
+      </div>
+    </div>
+    <div class="bg-footer">
+      <span>@garkevstudio</span>
+      <span>Bandar Grisse — Gresik, Jawa Timur</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA KORAN: ALUN-ALUN GRESIK -->
+  <div id="t-alunalun" class="theme-result" style="display:none;">
+    <div class="aa-ornament-bar">✦ ◆ ✦ ◆ ✦</div>
+    <div class="aa-mastname">Alun-Alun Gazette</div>
+    <div class="aa-kicker">
+      <span>Edisi Foto Spesial</span>
+      <span id="aa-tanggal">—</span>
+      <span>@garkevstudio</span>
+    </div>
+    <!-- Headline majalah: teks kiri besar, aside kanan -->
+    <div class="aa-headline-row">
+      <div class="aa-headline">ALUN-<br>ALUN<br>GRESIK</div>
+      <div class="aa-headline-aside">Alun-alun Gresik — ruang terbuka yang menjadi jantung kota sejak zaman kerajaan. Di sini warga berkumpul, anak-anak berlari, dan kenangan keluarga tercipta di bawah langit biru Gresik yang hangat dan penuh kehidupan.</div>
+    </div>
+    <!-- Foto utama lebar penuh -->
+    <div class="aa-photo-main" id="aa-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+    <div class="aa-caption-bar">Sesi foto bersama GarkevStudio Photobox · Alun-Alun Gresik, Jawa Timur</div>
+    <!-- Strip 2 foto kecil horisontal -->
+    <div class="aa-photo-strip">
+      <div class="aa-photo-sm" id="aa-sm1"><div class="empty-ph">[ Foto 2 ]</div><div class="aa-photo-sm-num">02</div></div>
+      <div class="aa-photo-sm" id="aa-sm2"><div class="empty-ph">[ Foto 3 ]</div><div class="aa-photo-sm-num">03</div></div>
+    </div>
+    <div class="koran-mid aa-style"><div class="koran-mid-title">Alun-Alun Gresik:<br>Jantung Kota<br>yang Hangat</div><div class="koran-mid-tag"><span>PHOTOBOX<br>MEMORIES</span></div></div>
+    <div class="aa-cols">
+      <div class="aa-col">
+        <p>Setiap sudut alun-alun menyimpan cerita — dari festival budaya hingga momen tenang sore hari. GarkevStudio hadir mengabadikan setiap kenangan berharga bersama keluarga dan sahabat tercinta.</p>
+      </div>
+      <div class="aa-col">
+        <div class="aa-center-box">
+          <div style="font-size:8px;font-style:italic;margin-bottom:4px;color:#5a4820;">— Studio Pilihan Anda —</div>
+          <div class="ac-name">GarkevStudio</div>
+          <p>Foto terbaik di jantung<br>Kota Gresik.</p>
+        </div>
+      </div>
+      <div class="aa-col">
+        <p>Di bawah pohon-pohon rindang yang mengelilingi alun-alun, waktu seolah berjalan lebih lambat. Momen kebersamaan di kota Wali ini layak diabadikan dalam kenangan yang tak terlupakan.</p>
+      </div>
+    </div>
+    <div class="aa-footer">
+      <span>@garkevstudio</span>
+      <span>Alun-Alun Gresik — Jawa Timur</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA KORAN: YOGYAKARTA -->
+  <div id="t-yogya" class="theme-result" style="display:none;">
+    <div class="yo-header-strip">
+      <span>Edisi Istimewa</span>
+      <strong style="font-family:'UnifrakturMaguntia',cursive;font-size:14px;">GarkevStudio</strong>
+      <span id="yo-tanggal">—</span>
+    </div>
+    <div class="yo-mastname">Yogya Koerier</div>
+    <div class="yo-tagline">✦ Kota Budaya · Studio Foto &amp; Kenangan ✦</div>
+    <div class="yo-kicker">
+      <span>Edisi Foto Spesial</span><span>↘</span><span>Kenangan &amp; Budaya</span><span>↘</span><span>Vol. 01</span>
+    </div>
+    <div class="yo-headline"><em>Yogya-<br>karta</em></div>
+    <!-- Asimetris: foto besar kiri + panel teks & foto kecil kanan -->
+    <div class="yo-main-split">
+      <div class="yo-photo-main" id="yo-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+      <div class="yo-right-panel">
+        <div class="yo-right-text">
+          <strong>Tentang Kota</strong>
+          <p>Yogyakarta — kota budaya yang tak pernah tidur. Dari Keraton yang megah hingga gang-gang sempit Malioboro yang ramai, kota ini menyimpan jiwa yang hangat dan seni yang tak pernah padam.</p>
+        </div>
+        <div class="yo-photo-sm" id="yo-sm1">
+          <div class="empty-ph">[ Foto 2 ]</div>
+          <div class="yo-photo-sm-label">Kenangan · Yogya</div>
+        </div>
+        <div class="yo-photo-sm" id="yo-sm2">
+          <div class="empty-ph">[ Foto 3 ]</div>
+          <div class="yo-photo-sm-label">Abadi · GarkevStudio</div>
+        </div>
+      </div>
+    </div>
+    <div class="koran-mid yo-style"><div class="koran-mid-title">Yogyakarta:<br>Kota Budaya<br>yang Istimewa</div><div class="koran-mid-tag"><span>PHOTOBOX<br>MEMORIES</span></div></div>
+    <div class="yo-cols">
+      <div class="yo-col">
+        <p>Di Yogyakarta, setiap foto bercerita tentang harmoni — antara tradisi dan modernitas, antara keraton dan kafe kekinian, antara batik dan senyum yang hangat.</p>
+      </div>
+      <div class="yo-col">
+        <div class="yo-center-box">
+          <div style="font-size:8px;font-style:italic;margin-bottom:4px;color:#5a4820;">— Studio Pilihan Anda —</div>
+          <div class="yc-name">GarkevStudio</div>
+          <p>Mengabadikan momen<br>indah di Kota Istimewa.</p>
+        </div>
+      </div>
+      <div class="yo-col">
+        <p>Dari sunrise di Prambanan hingga senja di Bukit Bintang, Yogyakarta adalah kanvas bagi kenangan terbaik. Biarkan GarkevStudio menjadi saksi momen berharga Anda.</p>
+      </div>
+    </div>
+    <div class="yo-footer">
+      <span>@garkevstudio</span>
+      <span>Yogyakarta — Daerah Istimewa</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA KORAN: SURABAYA -->
+  <div id="t-surabaya" class="theme-result" style="display:none;">
+    <div class="su-topbar">
+      <span>Edisi Khusus Photobox</span>
+      <strong style="font-family:'UnifrakturMaguntia',cursive;font-size:14px;">GarkevStudio</strong>
+      <span id="su-tanggal">—</span>
+    </div>
+    <div class="su-mastname">Soerabaia Herald</div>
+    <div class="su-kicker">
+      <span>Edisi Foto Spesial</span><span>↘</span><span>Kenangan Kota Pahlawan</span><span>↘</span><span>Vol. 01</span>
+    </div>
+    <!-- Headline kiri besar + deck kanan -->
+    <div class="su-headline-block">
+      <div class="su-headline">SURA-<br>BAYA</div>
+      <div class="su-headline-deck">Kota Pahlawan yang tak pernah tidur. Dari hiruk-pikuk Jalan Tunjungan hingga ketenangan kawasan Kota Lama — Surabaya adalah kota dengan semangat yang membara dan kenangan yang tak terlupakan bersama GarkevStudio.</div>
+    </div>
+    <!-- Strip 3 foto sejajar -->
+    <div class="su-photo-strip">
+      <div class="su-photo-main" id="su-main">
+        <div class="empty-ph">[ Foto 1 ]</div>
+        <div class="su-photo-num">Foto Pertama</div>
+      </div>
+      <div class="su-photo-main" id="su-sm1">
+        <div class="empty-ph">[ Foto 2 ]</div>
+        <div class="su-photo-num">Foto Kedua</div>
+      </div>
+      <div class="su-photo-main" id="su-sm2">
+        <div class="empty-ph">[ Foto 3 ]</div>
+        <div class="su-photo-num">Foto Ketiga</div>
+      </div>
+    </div>
+    <div class="koran-mid su-style"><div class="koran-mid-title">Surabaya:<br>Kota Pahlawan<br>yang Tak Tidur</div><div class="koran-mid-tag"><span>PHOTOBOX<br>MEMORIES</span></div></div>
+    <div class="su-cols">
+      <div class="su-col">
+        <p>Semangat juang warga Surabaya tercermin dalam setiap sudut kota — dari patung Suro dan Boyo yang legendaris hingga gedung-gedung tua yang tegak berdiri dengan bangga.</p>
+      </div>
+      <div class="su-col">
+        <div class="su-center-box">
+          <div style="font-size:8px;font-style:italic;margin-bottom:4px;color:#50401a;">— Studio Pilihan Anda —</div>
+          <div class="sc-name">GarkevStudio</div>
+          <p>Foto terbaik di Kota<br>Pahlawan Surabaya.</p>
+        </div>
+      </div>
+      <div class="su-col">
+        <p>Dari wisata kuliner di Genteng Kali hingga petualangan di Kota Tua, Surabaya selalu menyimpan cerita baru. Biarkan momen terbaik Anda terabadikan oleh GarkevStudio.</p>
+      </div>
+    </div>
+    <div class="su-footer">
+      <span>@garkevstudio</span>
+      <span>Surabaya — Jawa Timur</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA KORAN: BANDUNG -->
+  <div id="t-bandung" class="theme-result" style="display:none;">
+    <div class="bd-header">
+      <span>Edisi Istimewa Photobox</span>
+      <strong style="font-family:'UnifrakturMaguntia',cursive;font-size:14px;">GarkevStudio</strong>
+      <span id="bd-tanggal">—</span>
+    </div>
+    <div class="bd-mastname">Bandoeng Courant</div>
+    <div class="bd-sub">✦ Paris van Java · Studio Foto &amp; Kenangan ✦</div>
+    <div class="bd-kicker">
+      <span>Edisi Foto Spesial</span><span>↘</span><span>Kenangan &amp; Alam</span><span>↘</span><span>Vol. 01</span>
+    </div>
+    <!-- Headline dengan ornamen sisi -->
+    <div class="bd-headline-wrap">
+      <div class="bd-headline-orn">❧</div>
+      <div class="bd-headline">BANDUNG</div>
+      <div class="bd-headline-orn">❧</div>
+    </div>
+    <!-- Mosaic atas: foto besar kiri + studio+foto kanan -->
+    <div class="bd-mosaic-top">
+      <div class="bd-photo-main" id="bd-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+      <div class="bd-right-top">
+        <div class="bd-center-box">
+          <div style="font-size:8px;font-style:italic;margin-bottom:4px;color:#3a4818;">— Studio Pilihan Anda —</div>
+          <div class="bc2-name">GarkevStudio</div>
+          <p>Mengabadikan momen<br>di Paris van Java.</p>
+        </div>
+        <div class="bd-photo-sm-top" id="bd-sm1"><div class="empty-ph">[ Foto 2 ]</div></div>
+      </div>
+    </div>
+    <!-- Mosaic bawah: 2 foto lebar sejajar -->
+    <div class="bd-mosaic-bottom">
+      <div class="bd-photo-sm" id="bd-sm2">
+        <div class="empty-ph">[ Foto 3 ]</div>
+        <div class="bd-photo-sm-label">Kenangan · Bandung</div>
+      </div>
+      <div class="bd-photo-sm" style="border-right:none;">
+        <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:rgba(14,18,10,.06);padding:8px;text-align:center;">
+          <div>
+            <div style="font-family:'UnifrakturMaguntia',cursive;font-size:18px;color:#0e120a;line-height:1;margin-bottom:3px;">GarkevStudio</div>
+            <div style="font-size:7px;color:#4a5828;letter-spacing:.14em;text-transform:uppercase;">Paris van Java · Bandung</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="koran-mid bd-style"><div class="koran-mid-title">Bandung:<br>Paris van Java<br>yang Memukau</div><div class="koran-mid-tag"><span>PHOTOBOX<br>MEMORIES</span></div></div>
+    <div class="bd-cols">
+      <div class="bd-col">
+        <p>Bandung — Paris van Java yang memikat hati siapa pun yang datang. Dikelilingi pegunungan hijau dan udara sejuk, kota ini menjadi tempat di mana kenangan tumbuh seiring kopi yang mengepul.</p>
+      </div>
+      <div class="bd-col">
+        <p>Dari kawasan Dago yang artistik hingga factory outlet yang ramai, Bandung selalu punya cerita untuk diceritakan. GarkevStudio hadir mengabadikan setiap momen indah di kota kembang.</p>
+      </div>
+      <div class="bd-col">
+        <p>Udara sejuk Bandung adalah latar sempurna untuk setiap sesi foto bersama keluarga dan sahabat. Di kota penuh kreativitas ini, setiap foto membawa pulang kehangatan yang tak tergantikan.</p>
+      </div>
+    </div>
+    <div class="bd-footer">
+      <span>@garkevstudio</span>
+      <span>Bandung — Jawa Barat</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA: ABOUT YOU 🗞️ (Koran Gresik Kota Baru) -->
+  <div id="t-aboutyou" class="theme-result" style="display:none;">
+    <div class="bd-header">
+      <span>Edisi Istimewa · Untuk Kamu Seorang</span>
+      <strong style="font-family:'UnifrakturMaguntia',cursive;font-size:14px;">GarkevStudio</strong>
+      <span id="ay-tanggal">—</span>
+    </div>
+    <div class="bd-mastname">About You</div>
+    <div class="bd-sub">✦ Karena Kamu Adalah Cerita Favoritku · GarkevStudio Photobox · Gresik ✦</div>
+    <div class="bd-kicker">
+      <span>Edisi Foto Spesial</span><span>↘</span><span>Tentang Kamu &amp; Momen Kita</span><span>↘</span><span>Vol. 01</span>
+    </div>
+
+    <!-- Headline penuh -->
+    <div class="bd-headline-wrap">
+      <div class="bd-headline-orn">❧</div>
+      <div class="bd-headline">TENTANG<br>KAMU</div>
+      <div class="bd-headline-orn">❧</div>
+    </div>
+
+    <!-- FOTO 1: Penuh lebar -->
+    <div style="width:100%;height:280px;border:1.5px solid #0e120a;overflow:hidden;margin-bottom:0;position:relative;">
+      <div id="ay-main" style="width:100%;height:100%;"><div class="empty-ph">[ Foto 1 ]</div></div>
+    </div>
+
+    <!-- Mid bar -->
+    <div class="koran-mid bd-style" style="margin-top:0;">
+      <div class="koran-mid-title">About You:<br>Momen Bersamamu<br>yang Tak Terlupakan</div>
+      <div class="koran-mid-tag"><span>PHOTOBOX<br>MEMORIES</span></div>
+    </div>
+
+    <!-- Teks 2 kolom + foto kecil tengah -->
+    <div style="display:grid;grid-template-columns:1fr 160px 1fr;border:1px solid #0e120a;margin-bottom:8px;">
+      <div class="bd-col" style="border-right:1px solid #0e120a;">
+        <p>Di sudut Gresik Kota Baru yang terus berkembang, kamu hadir menjadi cerita paling indah. Di antara gedung muda dan jalan lebar, kenangan kita tumbuh bersama langkah kaki yang menapak penuh semangat.</p>
+      </div>
+      <div style="border-right:1px solid #0e120a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center;background:rgba(14,18,10,.04);gap:6px;">
+        <div style="font-family:'UnifrakturMaguntia',cursive;font-size:17px;color:#0e120a;line-height:1;">GarkevStudio</div>
+        <div style="font-size:6.5px;color:#4a5828;letter-spacing:.13em;text-transform:uppercase;">— Studio Pilihan Anda —</div>
+        <div style="font-size:7px;color:#3a3a2a;line-height:1.5;">Mengabadikan setiap momen di Gresik Kota Baru.</div>
+      </div>
+      <div class="bd-col">
+        <p>Gresik Kota Baru adalah latar terbaik untuk kisah kita. Kawasan modern yang hangat ini menjadi saksi setiap tawa, peluk, dan momen berharga yang layak diabadikan bersama orang-orang tercinta.</p>
+      </div>
+    </div>
+
+    <!-- FOTO 2 & 3: Berdampingan sama besar -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #0e120a;margin-bottom:8px;">
+      <div id="ay-sm1" style="height:200px;border-right:1.5px solid #0e120a;overflow:hidden;position:relative;">
+        <div class="empty-ph">[ Foto 2 ]</div>
+        <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(14,18,10,.5);color:#eff0e8;font-size:7px;padding:2px 6px;letter-spacing:.1em;text-transform:uppercase;">Momen Kita</div>
+      </div>
+      <div id="ay-sm2" style="height:200px;overflow:hidden;position:relative;">
+        <div class="empty-ph">[ Foto 3 ]</div>
+        <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(14,18,10,.5);color:#eff0e8;font-size:7px;padding:2px 6px;letter-spacing:.1em;text-transform:uppercase;">Gresik Kota Baru</div>
+      </div>
+    </div>
+
+    <div class="bd-footer">
+      <span>@garkevstudio</span>
+      <span>Gresik Kota Baru — Jawa Timur</span>
+      <span>Page 01</span>
+    </div>
+  </div>
+
+  <!-- TEMA: MY FRIENDS 🗞️ (Koran Persahabatan) -->
+  <div id="t-myfriends" class="theme-result" style="display:none;">
+    <div class="mf-topbar">
+      <span>Edisi Spesial · Persahabatan Tak Terlupakan</span>
+      <strong style="font-family:'UnifrakturMaguntia',cursive;font-size:14px;">GarkevStudio</strong>
+      <span id="mf-tanggal">—</span>
+    </div>
+    <div class="mf-mastname">My Friends</div>
+    <div class="mf-sub">Bersama Mereka, Setiap Hari Adalah Petualangan · GarkevStudio Photobox · Gresik</div>
+    <div class="mf-headline">
+      <em>— edisi istimewa —</em>
+      SAHABAT<br>SEJATI
+    </div>
+    <!-- Foto utama penuh -->
+    <div class="mf-photo-main" id="mf-main"><div class="empty-ph">[ Foto 1 ]</div></div>
+    <div class="mf-caption-bar">Sesi foto bersama sahabat terbaik di GarkevStudio Photobox · Gresik Kota Baru</div>
+    <!-- Split: foto kiri + teks tengah + foto kanan -->
+    <div class="mf-split">
+      <div class="mf-photo-sm" id="mf-sm1">
+        <div class="empty-ph">[ Foto 2 ]</div>
+        <div class="mf-photo-sm-num">02</div>
+      </div>
+      <div class="mf-mid-col">
+        <div class="mf-studio">GarkevStudio</div>
+        <div class="mf-rule"></div>
+        <p>Teman sejati bukan yang selalu ada saat kamu senang, tapi yang tetap ada dan tawa bersamamu di setiap momen kehidupan.</p>
+        <div class="mf-rule"></div>
+        <div style="font-size:7px;letter-spacing:.16em;text-transform:uppercase;color:#666;">✦ Photobox · Gresik ✦</div>
+      </div>
+      <div class="mf-photo-sm" id="mf-sm2" style="border-right:none;">
+        <div class="empty-ph">[ Foto 3 ]</div>
+        <div class="mf-photo-sm-num">03</div>
+      </div>
+    </div>
+    <!-- Kolom teks 3 bawah -->
+    <div class="mf-cols">
+      <div class="mf-col">
+        <div class="mf-col-head">Bersama</div>
+        Bersama sahabat, setiap sudut kota terasa lebih hidup. Di GarkevStudio, kami abadikan setiap tawa dan canda yang tak ternilai harganya.
+      </div>
+      <div class="mf-col">
+        <div class="mf-col-head">Kenangan</div>
+        Foto adalah jendela waktu yang membawa kita kembali ke momen paling bahagia. Simpan setiap kenangan indah bersama mereka yang terkasih.
+      </div>
+      <div class="mf-col">
+        <div class="mf-col-head">Abadi</div>
+        Persahabatan sejati adalah kisah yang terus ditulis. GarkevStudio hadir untuk memastikan setiap babnya diabadikan dengan sempurna.
+      </div>
+    </div>
+    <div class="mf-footer">
+      <span>@garkevstudio</span>
+      <span style="font-family:'IM Fell English',serif;font-style:italic;font-size:9px;opacity:.7;">✦ My Friends — Forever ✦</span>
+      <span>Gresik Kota Baru · Jawa Timur</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       TEMA R3 · BUCIN PINK
+       700px lebar total = 2 strip × 350px
+       Digunting di tengah → 2 strip kecil identik
+       Tiap strip: header(58) + foto×3(238×3=714) + div×2(12×2=24) + footer(50) = 846px
+  ══════════════════════════════════════════════════ -->
+  <div id="t-r3bucin" class="theme-result r3-wrap" style="display:none;">
+    <div class="r3-columns">
+      
+
+      <!-- Strip Kiri -->
+      <div class="r3-strip r3bucin-strip">
+        <div class="r3bucin-head">
+          <div class="r3bucin-title">About You</div>
+          <div class="r3bucin-sub">♥ GarkevStudio Photobox ♥</div>
+        </div>
+        <div class="r3-photo-slot" id="r3b-l1"><div class="empty-ph" style="background:#f8d0e4;color:#d63384;">[ Foto 1 ]</div><div class="r3-photo-num" style="color:#d63384;">01</div></div>
+        <div class="r3bucin-div">♥ · ♥ · ♥</div>
+        <div class="r3-photo-slot" id="r3b-l2"><div class="empty-ph" style="background:#f8d0e4;color:#d63384;">[ Foto 2 ]</div><div class="r3-photo-num" style="color:#d63384;">02</div></div>
+        <div class="r3bucin-div">♥ · ♥ · ♥</div>
+        <div class="r3-photo-slot" id="r3b-l3"><div class="empty-ph" style="background:#f8d0e4;color:#d63384;">[ Foto 3 ]</div><div class="r3-photo-num" style="color:#d63384;">03</div></div>
+        <div class="r3bucin-foot">
+          <div class="r3bucin-foot-text">Bersamamu Selalu ♥</div>
+          <div class="r3bucin-foot-sub">@garkevstudio · Gresik</div>
+        </div>
+      </div>
+
+      <!-- Strip Kanan (identik) -->
+      <div class="r3-strip r3bucin-strip">
+        <div class="r3bucin-head">
+          <div class="r3bucin-title">About You</div>
+          <div class="r3bucin-sub">♥ GarkevStudio Photobox ♥</div>
+        </div>
+        <div class="r3-photo-slot" id="r3b-r1"><div class="empty-ph" style="background:#f8d0e4;color:#d63384;">[ Foto 1 ]</div><div class="r3-photo-num" style="color:#d63384;">01</div></div>
+        <div class="r3bucin-div">♥ · ♥ · ♥</div>
+        <div class="r3-photo-slot" id="r3b-r2"><div class="empty-ph" style="background:#f8d0e4;color:#d63384;">[ Foto 2 ]</div><div class="r3-photo-num" style="color:#d63384;">02</div></div>
+        <div class="r3bucin-div">♥ · ♥ · ♥</div>
+        <div class="r3-photo-slot" id="r3b-r3"><div class="empty-ph" style="background:#f8d0e4;color:#d63384;">[ Foto 3 ]</div><div class="r3-photo-num" style="color:#d63384;">03</div></div>
+        <div class="r3bucin-foot">
+          <div class="r3bucin-foot-text">Bersamamu Selalu ♥</div>
+          <div class="r3bucin-foot-sub">@garkevstudio · Gresik</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       TEMA R3 · FRIENDS BIRU
+  ══════════════════════════════════════════════════ -->
+  <div id="t-r3friends" class="theme-result r3-wrap" style="display:none;">
+    <div class="r3-columns">
+      
+
+      <!-- Strip Kiri -->
+      <div class="r3-strip r3friends-strip">
+        <div class="r3friends-head">
+          <div class="r3friends-title">MY FRIENDS</div>
+          <div class="r3friends-sub">✦ GarkevStudio Photobox ✦</div>
+        </div>
+        <div class="r3-photo-slot" id="r3f-l1"><div class="empty-ph" style="background:#c8e0ff;color:#1565c0;">[ Foto 1 ]</div><div class="r3-photo-num" style="color:#1565c0;">01</div></div>
+        <div class="r3friends-div">★ · · · ★</div>
+        <div class="r3-photo-slot" id="r3f-l2"><div class="empty-ph" style="background:#c8e0ff;color:#1565c0;">[ Foto 2 ]</div><div class="r3-photo-num" style="color:#1565c0;">02</div></div>
+        <div class="r3friends-div">★ · · · ★</div>
+        <div class="r3-photo-slot" id="r3f-l3"><div class="empty-ph" style="background:#c8e0ff;color:#1565c0;">[ Foto 3 ]</div><div class="r3-photo-num" style="color:#1565c0;">03</div></div>
+        <div class="r3friends-foot">
+          <div class="r3friends-foot-text">BEST FRIENDS FOREVER</div>
+          <div class="r3friends-foot-sub">@garkevstudio · Gresik</div>
+        </div>
+      </div>
+
+      <!-- Strip Kanan (identik) -->
+      <div class="r3-strip r3friends-strip">
+        <div class="r3friends-head">
+          <div class="r3friends-title">MY FRIENDS</div>
+          <div class="r3friends-sub">✦ GarkevStudio Photobox ✦</div>
+        </div>
+        <div class="r3-photo-slot" id="r3f-r1"><div class="empty-ph" style="background:#c8e0ff;color:#1565c0;">[ Foto 1 ]</div><div class="r3-photo-num" style="color:#1565c0;">01</div></div>
+        <div class="r3friends-div">★ · · · ★</div>
+        <div class="r3-photo-slot" id="r3f-r2"><div class="empty-ph" style="background:#c8e0ff;color:#1565c0;">[ Foto 2 ]</div><div class="r3-photo-num" style="color:#1565c0;">02</div></div>
+        <div class="r3friends-div">★ · · · ★</div>
+        <div class="r3-photo-slot" id="r3f-r3"><div class="empty-ph" style="background:#c8e0ff;color:#1565c0;">[ Foto 3 ]</div><div class="r3-photo-num" style="color:#1565c0;">03</div></div>
+        <div class="r3friends-foot">
+          <div class="r3friends-foot-text">BEST FRIENDS FOREVER</div>
+          <div class="r3friends-foot-sub">@garkevstudio · Gresik</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       TEMA R3 · FREE STYLE (Pelangi)
+  ══════════════════════════════════════════════════ -->
+  <div id="t-r3free" class="theme-result r3-wrap" style="display:none;">
+    <div class="r3-columns">
+      
+
+      <!-- Strip Kiri -->
+      <div class="r3-strip r3free-strip">
+        <div class="r3free-head">
+          <div class="r3free-title">FREE STYLE</div>
+          <div class="r3free-sub">✦ GarkevStudio Photobox ✦</div>
+        </div>
+        <div class="r3-photo-slot" id="r3x-l1"><div class="empty-ph" style="background:#f0f0f0;color:#7c3aed;">[ Foto 1 ]</div><div class="r3-photo-num" style="color:#7c3aed;">01</div></div>
+        <div class="r3free-div1">✦ · · · ✦</div>
+        <div class="r3-photo-slot" id="r3x-l2"><div class="empty-ph" style="background:#f0f0f0;color:#7c3aed;">[ Foto 2 ]</div><div class="r3-photo-num" style="color:#7c3aed;">02</div></div>
+        <div class="r3free-div2">✦ · · · ✦</div>
+        <div class="r3-photo-slot" id="r3x-l3"><div class="empty-ph" style="background:#f0f0f0;color:#7c3aed;">[ Foto 3 ]</div><div class="r3-photo-num" style="color:#7c3aed;">03</div></div>
+        <div class="r3free-foot">
+          <div class="r3free-foot-text">LIVE · LAUGH · LOVE</div>
+          <div class="r3free-foot-sub">@garkevstudio · Gresik</div>
+        </div>
+      </div>
+
+      <!-- Strip Kanan (identik) -->
+      <div class="r3-strip r3free-strip">
+        <div class="r3free-head">
+          <div class="r3free-title">FREE STYLE</div>
+          <div class="r3free-sub">✦ GarkevStudio Photobox ✦</div>
+        </div>
+        <div class="r3-photo-slot" id="r3x-r1"><div class="empty-ph" style="background:#f0f0f0;color:#7c3aed;">[ Foto 1 ]</div><div class="r3-photo-num" style="color:#7c3aed;">01</div></div>
+        <div class="r3free-div1">✦ · · · ✦</div>
+        <div class="r3-photo-slot" id="r3x-r2"><div class="empty-ph" style="background:#f0f0f0;color:#7c3aed;">[ Foto 2 ]</div><div class="r3-photo-num" style="color:#7c3aed;">02</div></div>
+        <div class="r3free-div2">✦ · · · ✦</div>
+        <div class="r3-photo-slot" id="r3x-r3"><div class="empty-ph" style="background:#f0f0f0;color:#7c3aed;">[ Foto 3 ]</div><div class="r3-photo-num" style="color:#7c3aed;">03</div></div>
+        <div class="r3free-foot">
+          <div class="r3free-foot-text">LIVE · LAUGH · LOVE</div>
+          <div class="r3free-foot-sub">@garkevstudio · Gresik</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button class="btn btn-download" id="btnDownload" onclick="downloadResult()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-right:5px"><path d="M8 2 L8 11" stroke-linecap="round"/><path d="M4 8 L8 12 L12 8" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 13 L14 13" stroke-linecap="round"/></svg>
+      Unduh Foto
+    </button>
+    <button class="btn btn-secondary" id="btnWA" onclick="openWAModal()" style="background:#25d366;color:#fff;border-color:#1da851;">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-2px;margin-right:5px"><path d="M8 1.5 C4.4 1.5 1.5 4.4 1.5 8 C1.5 9.3 1.9 10.5 2.6 11.5 L1.5 14.5 L4.6 13.4 C5.6 14 6.8 14.5 8 14.5 C11.6 14.5 14.5 11.6 14.5 8 C14.5 4.4 11.6 1.5 8 1.5 Z" stroke="currentColor"/><path d="M5.5 7 C5.5 7 5.8 8.5 7.5 10 C9.2 11.5 10.5 11.5 10.5 11.5" stroke="currentColor" stroke-linecap="round"/><path d="M5.5 5 L6.5 7 L5.5 8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 11.5 L8.5 10.5 L9.5 9.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Kirim via WA
+    </button>
+    <button class="btn btn-secondary" onclick="continueSession()">Lanjut Foto</button>
+    <button class="btn btn-finish" onclick="finishAll()">Lihat Semua Sesi</button>
+  </div>
+</div><!-- /#result-section -->
+
+<!-- ══════════ GALERI AKHIR ══════════ -->
+<div id="gallery-section">
+  <div class="gallery-header">
+    <div class="gallery-title">GarkevStudio</div>
+    <div class="gallery-sub">✦ Semua Hasil Sesi Foto ✦</div>
+  </div>
+  <div class="gallery-grid" id="gallery-grid"></div>
+  <div class="gallery-footer-actions">
+    <button class="btn btn-continue" onclick="continueFromGallery()">Foto Lagi</button>
+    <button class="btn btn-secondary" onclick="resetAll()">Mulai dari Awal</button>
+  </div>
+</div>
+
+<!-- ══════════ WA MODAL ══════════ -->
+<div id="wa-modal">
+  <div class="wa-box">
+    <h3>
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-3px;margin-right:6px"><path d="M8 1.5 C4.4 1.5 1.5 4.4 1.5 8 C1.5 9.3 1.9 10.5 2.6 11.5 L1.5 14.5 L4.6 13.4 C5.6 14 6.8 14.5 8 14.5 C11.6 14.5 14.5 11.6 14.5 8 C14.5 4.4 11.6 1.5 8 1.5 Z"/><path d="M5.5 7.5 Q5.5 9.5 8 10.5 Q10 11.5 10.5 11" stroke-linecap="round"/></svg>
+      Kirim Foto via WhatsApp
+    </h3>
+    <p class="wa-sub">Foto akan diunduh otomatis, lalu WhatsApp dibuka ke nomor tujuan.</p>
+    <div class="wa-preview" id="wa-preview-wrap">
+      <div class="wa-preview-label">Preview Foto</div>
+      <img id="wa-preview-img" src="" alt="preview">
+    </div>
+    <div class="wa-form-row">
+      <label>Nomor WhatsApp Tujuan</label>
+      <input type="tel" id="wa-nomor" placeholder="cth: 08123456789 atau 628123456789" maxlength="20">
+    </div>
+    <div class="wa-step">
+      <div class="wa-step-num">1</div>
+      <div class="wa-step-text"><strong>Foto otomatis diunduh</strong>Saat klik Kirim, foto tersimpan ke galeri/folder Unduhan.</div>
+    </div>
+    <div class="wa-step">
+      <div class="wa-step-num">2</div>
+      <div class="wa-step-text"><strong>WhatsApp terbuka otomatis</strong>Browser langsung membuka chat WA ke nomor yang dimasukkan.</div>
+    </div>
+    <div class="wa-step">
+      <div class="wa-step-num">3</div>
+      <div class="wa-step-text"><strong>Lampirkan &amp; kirim</strong>Di WA, tekan ikon lampiran → pilih foto yang baru diunduh → kirim.</div>
+    </div>
+    <div id="wa-status"></div>
+    <div class="wa-actions">
+      <button class="btn-wa" id="btn-wa-kirim" onclick="kirimWA()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-2px;margin-right:5px"><path d="M8 2 L8 10" stroke-linecap="round"/><path d="M5 8 L8 11 L11 8" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12 L14 12" stroke-linecap="round"/><path d="M2 14 L14 14" stroke-linecap="round"/></svg>
+        Unduh &amp; Buka WA
+      </button>
+      <button class="btn-cancel-wa" onclick="closeWAModal()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════
+   STATE
+══════════════════════════════════ */
+let stream=null, capturedImages=[], currentShot=0, timerInterval=null, isRunning=false;
+let currentFilter='none', activeTheme='polosan', activeSize='a3', activeFrameShape='square';
+let allSessions = []; // ← multi-session store
+let waGalleryTarget = null; // untuk WA dari galeri
+
+/* ══════════════════════════════════
+   UKURAN CETAK (DPI 300)
+   A3 portrait : 297×420mm → 3508×4961px
+   R3 / 3R     : 89×127mm  → 1051×1500px
+══════════════════════════════════ */
+const PRINT_SIZES = {
+  a3: { w: 3508, h: 4961, label: 'A3 (297×420mm @ 300dpi)' },
+  r3: { w: 1051, h: 1500, label: 'R3 / 3R (89×127mm @ 300dpi)' }
+};
+
+/* ══════════════════════════════════
+   SESSION STORAGE
+══════════════════════════════════ */
+function saveState(){
+  try{
+    sessionStorage.setItem('gs_theme', activeTheme);
+    sessionStorage.setItem('gs_size', activeSize);
+    if(allSessions.length>0){
+      sessionStorage.setItem('gs_sessions', JSON.stringify(allSessions));
+    }
+  }catch(e){}
+}
+function clearSavedState(){
+  try{
+    ['gs_theme','gs_size','gs_sessions'].forEach(k=>sessionStorage.removeItem(k));
+  }catch(e){}
+}
+
+const video=document.getElementById('video');
+const canvas=document.getElementById('captureCanvas');
+const ctx=canvas.getContext('2d');
+const overlay=document.getElementById('countdown-overlay');
+const countNum=document.getElementById('countdown-num');
+const shotLabel=document.getElementById('shot-label');
+const flashEl=document.getElementById('flash');
+const statusMsg=document.getElementById('status-msg');
+const btnStart=document.getElementById('btnStart');
+const btnReset=document.getElementById('btnReset');
+
+/* film strip holes */
+function buildFilmHoles(id){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML='';
+  for(let i=0;i<28;i++){const h=document.createElement('div');h.className='film-hole';el.appendChild(h);}
+}
+buildFilmHoles('film-holes-top');
+buildFilmHoles('film-holes-bot');
+
+/* ══════════════════════════════════
+   THEME
+══════════════════════════════════ */
+function updateDotsDisplay(){
+  const total=getShotCount();
+  for(let i=0;i<3;i++){
+    const dot=document.getElementById('dot'+i);
+    if(dot) dot.style.display=i<total?'':'none';
+  }
+}
+function setTheme(name, btn){
+  activeTheme=name;
+  document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateDotsDisplay();
+  saveState();
+  // Tampilkan frame picker hanya untuk tema R3
+  const isR3 = name.startsWith('r3');
+  document.getElementById('r3-frame-picker').style.display = isR3 ? 'flex' : 'none';
+  if(capturedImages.length>0){
+    populateTheme(name);
+  } else {
+    document.querySelectorAll('.theme-result').forEach(el=>el.style.display='none');
+    const el=document.getElementById('t-'+name);
+    if(el) el.style.display='';
+  }
+}
+
+/* ══════════════════════════════════
+   FRAME SHAPE (khusus R3)
+══════════════════════════════════ */
+const R3_SHAPE_CLASSES = ['r3-frame-circle','r3-frame-love','r3-frame-hexagon'];
+function setFrameShape(shape, btn){
+  activeFrameShape = shape;
+  document.querySelectorAll('.frame-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // Hapus semua shape class dari semua r3 wraps
+  ['t-r3bucin','t-r3friends','t-r3free'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    R3_SHAPE_CLASSES.forEach(c=>el.classList.remove(c));
+    if(shape!=='square') el.classList.add('r3-frame-'+shape);
+  });
+  // Re-render foto agar canvas clip juga ikut update
+  if(capturedImages.length>0){
+    populateTheme(activeTheme);
+  }
+}
+
+/* ══════════════════════════════════
+   SIZE SELECTOR
+   Tampilan layar tetap sama (700px),
+   perbedaan hanya saat rendering download.
+══════════════════════════════════ */
+function setSize(size, btn){
+  activeSize=size;
+  document.querySelectorAll('.size-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const badge=document.getElementById('size-badge-label');
+  if(badge) badge.textContent='Ukuran: '+size.toUpperCase();
+  saveState();
+}
+
+/* ══════════════════════════════════
+   CAMERA
+══════════════════════════════════ */
+async function startCamera(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},facingMode:'user'},audio:false});
+    video.srcObject=stream;
+    video.style.display='block';
+    document.getElementById('cam-off').style.display='none';
+    btnStart.disabled=false;
+    document.getElementById('btnCam').innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-2px;margin-right:5px"><rect x="1" y="4" width="14" height="10" rx="2"/><circle cx="8" cy="9.5" r="3"/><path d="M5 4 L6.5 2 H9.5 L11 4"/><circle cx="12.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg>&#10003; Kamera Aktif';
+    document.getElementById('btnCam').disabled=true;
+    setStatus('Kamera aktif! Pilih tema, timer, lalu tekan Mulai.');
+    applyFilter();
+  }catch(e){setStatus('[!] Gagal mengakses kamera: '+e.message);}
+}
+function applyFilter(){
+  currentFilter=document.getElementById('filterSel').value;
+  if(video) video.style.filter=currentFilter;
+}
+
+/* ══════════════════════════════════
+   SESSION
+══════════════════════════════════ */
+/* Tema polosan hanya butuh 1 foto, semua tema R3 butuh 3 foto, tema lain 3 foto */
+function getShotCount(){
+  return activeTheme==='polosan' ? 1 : 3;
+}
+function startSession(){
+  if(isRunning)return;
+  capturedImages=[];currentShot=0;
+  resetDots();btnStart.disabled=true;btnReset.style.display='none';
+  document.getElementById('result-section').classList.remove('visible');
+  takeNextShot();
+}
+function takeNextShot(){
+  const totalShots=getShotCount();
+  if(currentShot>=totalShots){finishSession();return;}
+  isRunning=true;
+  let remaining=parseInt(document.getElementById('timerSel').value);
+  setDotActive(currentShot);
+  overlay.classList.add('active');
+  shotLabel.textContent=totalShots===1?`Foto 1 dari 1`:`Foto ${currentShot+1} dari ${totalShots}`;
+  countNum.textContent=remaining;animateNum();
+  setStatus(`[Foto ${currentShot+1}/${totalShots}] berpose dalam ${remaining} detik…`);
+  timerInterval=setInterval(()=>{
+    remaining--;
+    if(remaining<=0){clearInterval(timerInterval);shootPhoto();}
+    else{countNum.textContent=remaining;animateNum();setStatus(`[Foto ${currentShot+1}/${totalShots}] ${remaining} detik…`);}
+  },1000);
+}
+function animateNum(){
+  countNum.style.animation='none';void countNum.offsetWidth;
+  countNum.style.animation='pulse-num 0.9s ease-out';
+}
+function shootPhoto(){
+  flashEl.classList.add('bang');
+  setTimeout(()=>flashEl.classList.remove('bang'),120);
+  canvas.width=video.videoWidth||1920;
+  canvas.height=video.videoHeight||1080;
+  ctx.save();
+  ctx.scale(-1,1);
+  ctx.drawImage(video,-canvas.width,0,canvas.width,canvas.height);
+  ctx.restore();
+  applyCanvasFilter(canvas,currentFilter,(url)=>{
+    capturedImages.push(url);
+    setDotDone(currentShot);currentShot++;
+    overlay.classList.remove('active');isRunning=false;
+    if(currentShot<getShotCount()){setStatus(`✓ Foto ${currentShot} diambil! Bersiap…`);setTimeout(takeNextShot,1500);}
+    else finishSession();
+  });
+}
+function applyCanvasFilter(src,filterStr,cb){
+  if(!filterStr||filterStr==='none'){cb(src.toDataURL('image/jpeg',1.0));return;}
+  const img=new Image();
+  img.onload=function(){
+    const off=document.createElement('canvas');
+    off.width=src.width;off.height=src.height;
+    const octx=off.getContext('2d');
+    octx.filter=filterStr;octx.drawImage(img,0,0);
+    cb(off.toDataURL('image/jpeg',1.0));
+  };
+  img.src=src.toDataURL('image/jpeg',1.0);
+}
+function finishSession(){
+  isRunning=false;overlay.classList.remove('active');clearInterval(timerInterval);
+  resetDots();
+
+  // Simpan sesi ini ke allSessions
+  allSessions.push({
+    theme: activeTheme,
+    size: activeSize,
+    images: [...capturedImages],
+    frameShape: activeFrameShape || 'square',
+    timestamp: Date.now()
+  });
+  saveState();
+  updateSessionBadge();
+
+  // Populate tema aktif & tampilkan result
+  populateAllThemes();
+  document.getElementById('result-section').classList.add('visible');
+  document.getElementById('post-session-controls').classList.add('visible');
+  btnReset.style.display='none'; // tombol reset ada di post-session-controls
+  setStatus(`★ Sesi ${allSessions.length} selesai! Lanjut foto atau lihat semua sesi.`);
+  setTimeout(()=>document.getElementById('result-section').scrollIntoView({behavior:'smooth'}),200);
+}
+
+/* ══════════════════════════════════
+   SESSION BADGE
+══════════════════════════════════ */
+function updateSessionBadge(){
+  const badge=document.getElementById('session-badge');
+  const count=document.getElementById('session-count');
+  if(allSessions.length>0){
+    badge.classList.add('visible');
+    count.textContent=allSessions.length;
+  } else {
+    badge.classList.remove('visible');
+  }
+}
+
+/* ══════════════════════════════════
+   CONTINUE / FINISH ALL
+══════════════════════════════════ */
+function continueSession(){
+  capturedImages=[];currentShot=0;
+  resetDots();
+  document.getElementById('result-section').classList.remove('visible');
+  document.getElementById('post-session-controls').classList.remove('visible');
+  btnStart.disabled=(stream===null);
+  setStatus(`✓ Siap foto lagi! ${allSessions.length} sesi sudah tersimpan. Tekan Mulai.`);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function finishAll(){
+  document.getElementById('result-section').classList.remove('visible');
+  document.getElementById('post-session-controls').classList.remove('visible');
+  document.getElementById('camera-panel').style.display='none';
+  document.querySelector('.theme-picker').style.display='none';
+  document.querySelector('.size-picker').style.display='none';
+  document.getElementById('r3-frame-picker').style.display='none';
+  document.getElementById('session-badge').classList.remove('visible');
+  buildGallery();
+  document.getElementById('gallery-section').classList.add('visible');
+  setTimeout(()=>document.getElementById('gallery-section').scrollIntoView({behavior:'smooth'}),200);
+}
+
+function continueFromGallery(){
+  document.getElementById('gallery-section').classList.remove('visible');
+  document.getElementById('camera-panel').style.display='block';
+  document.querySelector('.theme-picker').style.display='flex';
+  document.querySelector('.size-picker').style.display='flex';
+  updateSessionBadge();
+  capturedImages=[];currentShot=0;resetDots();
+  btnStart.disabled=(stream===null);
+  setStatus(`Siap foto lagi! ${allSessions.length} sesi sudah tersimpan.`);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ══════════════════════════════════
+   BUILD GALLERY
+══════════════════════════════════ */
+const THEME_LABELS = {
+  polosan:'Polosan', newspaper:'Koran Klasik', floral:'Floral Vintage',
+  luxury:'Dark Luxury Gold', japan:'Japanese Minimal', film:'Film Strip',
+  sport:'Tabloid Sport', telegram:'Koran Retro', bandargrisse:'Bandar Grisse',
+  alunalun:'Alun-Alun Gresik', yogya:'Yogyakarta', surabaya:'Surabaya',
+  bandung:'Bandung', aboutyou:'About You', myfriends:'My Friends',
+  r3bucin:'R3 · Bucin Pink', r3friends:'R3 · Friends Biru', r3free:'R3 · Free Style'
+};
+
+function buildGallery(){
+  const grid=document.getElementById('gallery-grid');
+  grid.innerHTML='';
+  allSessions.forEach((sess,idx)=>{
+    const mn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+    const d=new Date(sess.timestamp);
+    const timeStr=`${d.getDate()} ${mn[d.getMonth()]} ${d.getFullYear()} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    const tLabel=THEME_LABELS[sess.theme]||sess.theme||'-';
+
+    const card=document.createElement('div');
+    card.className='gallery-card';
+    card.innerHTML=`
+      <div class="gallery-card-header">
+        <span class="gallery-card-label">Sesi ${idx+1} · ${tLabel}</span>
+        <span class="gallery-card-time">${timeStr}</span>
+      </div>
+      <div class="gallery-card-preview" id="gcp-${idx}">
+        <div class="gallery-card-loading" id="gcl-${idx}">
+          <div class="gallery-spinner"></div>
+          <span>Memproses…</span>
+        </div>
+      </div>
+      <div class="gallery-card-actions">
+        <button class="btn-card-dl" id="gcd-${idx}" onclick="downloadSession(${idx})" disabled>Unduh</button>
+        <button class="btn-card-wa" id="gcw-${idx}" onclick="waSession(${idx})" disabled>Kirim WA</button>
+      </div>
+    `;
+    grid.appendChild(card);
+    renderSessionPreview(sess,idx);
+  });
+}
+
+function renderSessionPreview(sess,idx){
+  const wrap=document.getElementById('gcp-'+idx);
+  if(!wrap)return;
+
+  if(sess.theme==='polosan'){
+    // Foto langsung tanpa tema
+    const img=document.createElement('img');
+    img.src=sess.images[0];
+    wrap.innerHTML='';
+    wrap.appendChild(img);
+    enableGalleryCard(idx, sess.images[0]);
+    return;
+  }
+
+  // Render tema ke off-screen clone
+  renderThemeToCanvas(sess.theme, sess.images, 0.4, sess.frameShape||'square')
+    .then(cvs=>{
+      wrap.innerHTML='';
+      cvs.style.cssText='width:100%;height:auto;display:block;';
+      wrap.appendChild(cvs);
+      enableGalleryCard(idx, cvs.toDataURL('image/jpeg',0.9));
+    })
+    .catch(()=>{
+      wrap.innerHTML='<div style="color:#555;padding:20px;font-size:10px;text-align:center;letter-spacing:.05em;">Preview tidak tersedia</div>';
+      enableGalleryCard(idx, null);
+    });
+}
+
+function enableGalleryCard(idx, dataUrl){
+  window['_gs_src_'+idx]=dataUrl;
+  const dl=document.getElementById('gcd-'+idx);
+  const wa=document.getElementById('gcw-'+idx);
+  if(dl)dl.disabled=false;
+  if(wa)wa.disabled=false;
+}
+
+/* ══════════════════════════════════
+   RENDER TEMA OFF-SCREEN (clone)
+══════════════════════════════════ */
+function renderThemeToCanvas(themeName, images, scale){
+  return new Promise((resolve,reject)=>{
+    const sourceEl=document.getElementById('t-'+themeName);
+    if(!sourceEl){reject(new Error('Tema tidak ditemukan: '+themeName));return;}
+
+    const clone=sourceEl.cloneNode(true);
+    clone.style.cssText='position:fixed;left:-9999px;top:0;width:700px;display:block;transform:none;visibility:visible;opacity:1;z-index:-1;';
+    clone.id='clone-'+themeName+'-'+Date.now();
+
+    // Slot map: tema → [{ id, src, filter }]
+    const p=images;
+    const slotMap={
+      newspaper:[{id:'np-main',src:p[0],f:null},{id:'np-sm1',src:p[1],f:null},{id:'np-sm2',src:p[2],f:null}],
+      floral:[{id:'fl-main',src:p[0],f:'sepia(20%) contrast(1.05)'},{id:'fl-sm1',src:p[1],f:'sepia(20%) contrast(1.05)'},{id:'fl-sm2',src:p[2],f:'sepia(20%) contrast(1.05)'}],
+      luxury:[{id:'lx-main',src:p[0],f:'sepia(15%) contrast(1.1) brightness(.95)'},{id:'lx-sm1',src:p[1],f:'sepia(15%) contrast(1.1) brightness(.9)'},{id:'lx-sm2',src:p[2],f:'sepia(15%) contrast(1.1) brightness(.9)'}],
+      japan:[{id:'jp-main',src:p[0],f:null},{id:'jp-sm1',src:p[1],f:null},{id:'jp-sm2',src:p[2],f:null}],
+      film:[{id:'film-p1',src:p[0],f:null},{id:'film-p2',src:p[1],f:null},{id:'film-p3',src:p[2],f:null}],
+      sport:[{id:'sp-main',src:p[0],f:null},{id:'sp-sm1',src:p[1],f:null},{id:'sp-sm2',src:p[2],f:null}],
+      telegram:[{id:'tg-main',src:p[0],f:'grayscale(30%) contrast(1.1)'},{id:'tg-sm1',src:p[1],f:'grayscale(20%) contrast(1.05)'},{id:'tg-sm2',src:p[2],f:'grayscale(20%) contrast(1.05)'}],
+      bandargrisse:[{id:'bg-main',src:p[0],f:'sepia(20%) contrast(1.05)'},{id:'bg-sm1',src:p[1],f:'sepia(20%) contrast(1.05)'},{id:'bg-sm2',src:p[2],f:'sepia(20%) contrast(1.05)'}],
+      alunalun:[{id:'aa-main',src:p[0],f:'sepia(15%) contrast(1.08)'},{id:'aa-sm1',src:p[1],f:'sepia(15%) contrast(1.05)'},{id:'aa-sm2',src:p[2],f:'sepia(15%) contrast(1.05)'}],
+      yogya:[{id:'yo-main',src:p[0],f:'sepia(18%) contrast(1.06)'},{id:'yo-sm1',src:p[1],f:'sepia(18%) contrast(1.05)'},{id:'yo-sm2',src:p[2],f:'sepia(18%) contrast(1.05)'}],
+      surabaya:[{id:'su-main',src:p[0],f:'sepia(12%) contrast(1.08)'},{id:'su-sm1',src:p[1],f:'sepia(12%) contrast(1.05)'},{id:'su-sm2',src:p[2],f:'sepia(12%) contrast(1.05)'}],
+      bandung:[{id:'bd-main',src:p[0],f:'sepia(10%) contrast(1.06)'},{id:'bd-sm1',src:p[1],f:'sepia(10%) contrast(1.05)'},{id:'bd-sm2',src:p[2],f:'sepia(10%) contrast(1.05)'}],
+      aboutyou:[{id:'ay-main',src:p[0],f:'sepia(25%) contrast(1.05) brightness(.98)'},{id:'ay-sm1',src:p[1],f:'sepia(30%) contrast(1.05)'},{id:'ay-sm2',src:p[2],f:'sepia(22%) contrast(1.05)'}],
+      myfriends:[{id:'mf-main',src:p[0],f:'sepia(10%) contrast(1.08)'},{id:'mf-sm1',src:p[1],f:'sepia(10%) contrast(1.06)'},{id:'mf-sm2',src:p[2],f:'sepia(10%) contrast(1.06)'}],
+      r3bucin:[{id:'r3b-l1',src:p[0],f:null},{id:'r3b-l2',src:p[1],f:null},{id:'r3b-l3',src:p[2],f:null},{id:'r3b-r1',src:p[0],f:null},{id:'r3b-r2',src:p[1],f:null},{id:'r3b-r3',src:p[2],f:null}],
+      r3friends:[{id:'r3f-l1',src:p[0],f:null},{id:'r3f-l2',src:p[1],f:null},{id:'r3f-l3',src:p[2],f:null},{id:'r3f-r1',src:p[0],f:null},{id:'r3f-r2',src:p[1],f:null},{id:'r3f-r3',src:p[2],f:null}],
+      r3free:[{id:'r3x-l1',src:p[0],f:null},{id:'r3x-l2',src:p[1],f:null},{id:'r3x-l3',src:p[2],f:null},{id:'r3x-r1',src:p[0],f:null},{id:'r3x-r2',src:p[1],f:null},{id:'r3x-r3',src:p[2],f:null}],
+    };
+
+    const slots=slotMap[themeName]||[];
+
+    // Deteksi apakah tema ini adalah R3 dan ambil frameShape
+    const isR3Theme = themeName.startsWith('r3');
+    const frameShape = (typeof arguments[3] !== 'undefined') ? arguments[3] : (isR3Theme ? activeFrameShape : 'square');
+
+    // Preload semua gambar dulu
+    const allImgLoads = images.filter(Boolean).map(src=>new Promise(res=>{
+      const i=new Image();i.onload=res;i.onerror=res;i.src=src;
+    }));
+    Promise.all(allImgLoads).then(()=>{
+      // Isi slot di clone
+      const canvasDrawJobs = [];
+      slots.forEach(slot=>{
+        if(!slot.src)return;
+        const el=clone.querySelector('#'+slot.id);
+        if(!el)return;
+        el.innerHTML='';
+
+        // Untuk R3 photo slot dengan shape: pakai canvas agar shape ikut ter-render
+        if(isR3Theme && el.classList.contains('r3-photo-slot') && frameShape && frameShape!=='square'){
+          const cvs=document.createElement('canvas');
+          cvs.style.cssText='display:block;width:100%;height:100%;';
+          if(slot.f) cvs.style.filter=slot.f;
+          el.appendChild(cvs);
+          const job=new Promise(res2=>{
+            const imgObj=new Image();
+            imgObj.onload=function(){
+              const cw=350;
+              const ch=238;
+              const DPR=Math.max(scale||1,1);
+              cvs.width=cw*DPR;
+              cvs.height=ch*DPR;
+              const ctx=cvs.getContext('2d');
+              ctx.imageSmoothingEnabled=true;
+              ctx.imageSmoothingQuality='high';
+              ctx.save();
+              applyCanvasShape(ctx,cvs.width,cvs.height,frameShape);
+              const imgRatio=imgObj.naturalWidth/imgObj.naturalHeight;
+              const conRatio=cw/ch;
+              let sx,sy,sw,sh;
+              if(imgRatio>conRatio){sh=imgObj.naturalHeight;sw=sh*conRatio;sx=(imgObj.naturalWidth-sw)/2;sy=0;}
+              else{sw=imgObj.naturalWidth;sh=sw/conRatio;sx=0;sy=(imgObj.naturalHeight-sh)/2;}
+              ctx.drawImage(imgObj,sx,sy,sw,sh,0,0,cvs.width,cvs.height);
+              ctx.restore();
+              res2();
+            };
+            imgObj.onerror=res2;
+            imgObj.src=slot.src;
+          });
+          canvasDrawJobs.push(job);
+        } else {
+          const img=document.createElement('img');
+          img.src=slot.src;
+          img.style.cssText='width:100%;height:100%;object-fit:cover;display:block;';
+          if(slot.f)img.style.filter=slot.f;
+          el.appendChild(img);
+        }
+      });
+
+      Promise.all(canvasDrawJobs).then(()=>{
+        document.body.appendChild(clone);
+        setTimeout(()=>{
+          const cloneH = clone.scrollHeight || clone.offsetHeight || 800;
+          html2canvas(clone,{
+            scale:scale||1,
+            useCORS:true,allowTaint:true,logging:false,
+            backgroundColor:'#ffffff',
+            width:700,
+            height:cloneH,
+            windowWidth:700,
+            windowHeight:cloneH
+          }).then(cvs=>{
+            try{document.body.removeChild(clone);}catch(e){}
+            resolve(cvs);
+          }).catch(err=>{
+            try{document.body.removeChild(clone);}catch(e){}
+            reject(err);
+          });
+        },500);
+      });
+    });
+  });
+}
+
+/* ══════════════════════════════════
+   DOWNLOAD / WA DARI GALERI
+══════════════════════════════════ */
+async function downloadSession(idx){
+  const sess=allSessions[idx];
+  const btn=document.getElementById('gcd-'+idx);
+  if(btn){btn.textContent='…';btn.disabled=true;}
+  const mn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+  const d=new Date(sess.timestamp);
+  const fname=`GarkevStudio_Sesi${idx+1}_${THEME_LABELS[sess.theme]||sess.theme}_${d.getDate()}${mn[d.getMonth()]}${d.getFullYear()}.jpg`;
+  try{
+    let dataUrl;
+    if(sess.theme==='polosan'){
+      dataUrl=sess.images[0];
+    } else {
+      const size=PRINT_SIZES[sess.size]||PRINT_SIZES['a3'];
+      const templateW=700;
+      const printScale=Math.ceil(size.w/templateW);
+      const cvs=await renderThemeToCanvas(sess.theme,sess.images,printScale,sess.frameShape||'square');
+      const fc=document.createElement('canvas');
+      fc.width=size.w;fc.height=size.h;
+      const fctx=fc.getContext('2d');
+      fctx.imageSmoothingEnabled=true;
+      fctx.imageSmoothingQuality='high';
+      fctx.fillStyle='#ffffff';fctx.fillRect(0,0,size.w,size.h);
+      const sc=Math.min(size.w/cvs.width,size.h/cvs.height);
+      const dw=Math.round(cvs.width*sc),dh=Math.round(cvs.height*sc);
+      const dx=Math.round((size.w-dw)/2),dy=Math.round((size.h-dh)/2);
+      fctx.drawImage(cvs,dx,dy,dw,dh);
+      dataUrl=fc.toDataURL('image/jpeg',1.0);
+    }
+    const link=document.createElement('a');link.download=fname;link.href=dataUrl;link.click();
+    if(btn){btn.textContent='✓ Unduh';setTimeout(()=>{btn.textContent='⬇ Unduh';btn.disabled=false;},2500);}
+  }catch(err){
+    if(btn){btn.textContent='[!] Gagal';btn.disabled=false;}
+  }
+}
+
+function waSession(idx){
+  const sess=allSessions[idx];
+  const src=window['_gs_src_'+idx];
+  waGalleryTarget={idx,sess};
+  document.getElementById('wa-preview-img').src=src||'';
+  document.getElementById('wa-modal').classList.add('open');
+  document.getElementById('wa-nomor').value='';
+  document.getElementById('wa-status').textContent='';
+  document.getElementById('btn-wa-kirim').disabled=false;
+  document.getElementById('btn-wa-kirim').textContent='Unduh & Buka WA';
+  setTimeout(()=>document.getElementById('wa-nomor').focus(),200);
+}
+
+/* ══════════════════════════════════
+   POPULATE TEMPLATES
+══════════════════════════════════ */
+function getDate(){
+  const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const d=new Date();
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+/* ══════════════════════════════════
+   CANVAS CLIP SHAPE untuk R3
+   Digambar langsung di canvas pixel agar tetap muncul saat html2canvas render
+══════════════════════════════════ */
+function applyCanvasShape(ctx, w, h, shape){
+  if(!shape || shape==='square') return; // tidak perlu clip
+  ctx.beginPath();
+  if(shape==='circle'){
+    ctx.ellipse(w/2, h/2, w/2, h/2, 0, 0, Math.PI*2);
+  } else if(shape==='love'){
+    // Heart bezier curve, koordinat proporsional thd w×h
+    const cx=w/2, bot=h*0.95, top=h*0.08;
+    const lx=w*0.0, rx=w*1.0;
+    const lc1x=lx, lc1y=top, lc2x=cx-w*0.06, lc2y=top-h*0.08;
+    const rc1x=cx+w*0.06, rc1y=top-h*0.08, rc2x=rx, rc2y=top;
+    ctx.moveTo(cx, bot);
+    // Sisi kiri: dari bawah tengah ke puncak kiri
+    ctx.bezierCurveTo(w*0.18, h*0.75, lx, h*0.58, lx, h*0.38);
+    ctx.bezierCurveTo(lx, h*0.20, w*0.12, h*0.08, w*0.27, h*0.08);
+    ctx.bezierCurveTo(w*0.36, h*0.08, w*0.44, h*0.13, cx, h*0.21);
+    // Sisi kanan: dari puncak tengah ke bawah
+    ctx.bezierCurveTo(w*0.56, h*0.13, w*0.64, h*0.08, w*0.73, h*0.08);
+    ctx.bezierCurveTo(w*0.88, h*0.08, rx, h*0.20, rx, h*0.38);
+    ctx.bezierCurveTo(rx, h*0.58, w*0.82, h*0.75, cx, bot);
+    ctx.closePath();
+  } else if(shape==='hexagon'){
+    const cx=w/2, cy=h/2, r=Math.max(w,h)*0.6;
+    for(let i=0;i<6;i++){
+      const angle=Math.PI/180*(60*i-30);
+      i===0 ? ctx.moveTo(cx+r*Math.cos(angle), cy+r*Math.sin(angle))
+             : ctx.lineTo(cx+r*Math.cos(angle), cy+r*Math.sin(angle));
+    }
+    ctx.closePath();
+  }
+  ctx.clip();
+}
+
+function setImg(id,src,filter){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML='';
+
+  // Gunakan <canvas> agar html2canvas bisa merender crop dengan benar
+  // (html2canvas tidak bisa menerjemahkan object-fit:cover dari CSS)
+  const cvs=document.createElement('canvas');
+  cvs.style.display='block';
+  cvs.style.width='100%';
+  cvs.style.height='100%';
+  cvs.style.imageRendering='auto';
+  if(filter)cvs.style.filter=filter;
+  el.appendChild(cvs);
+
+  const imgObj=new Image();
+  imgObj.onload=function(){
+    const cw=el.offsetWidth||300;
+    const ch=el.offsetHeight||300;
+    // Render 4× ukuran layar agar tajam saat di-upscale ke A3/R3
+    const DPR=4;
+    cvs.width=cw*DPR;
+    cvs.height=ch*DPR;
+    const ctx=cvs.getContext('2d');
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+
+    // Terapkan shape clip jika slot ini adalah R3 photo slot
+    const isR3Slot = el.classList.contains('r3-photo-slot');
+    if(isR3Slot && activeFrameShape && activeFrameShape!=='square'){
+      ctx.save();
+      applyCanvasShape(ctx, cvs.width, cvs.height, activeFrameShape);
+    }
+
+    // Logika object-fit:cover — crop dari tengah, tidak distorsi
+    const imgRatio=imgObj.naturalWidth/imgObj.naturalHeight;
+    const conRatio=cw/ch;
+    let sx,sy,sw,sh;
+    if(imgRatio>conRatio){
+      sh=imgObj.naturalHeight;
+      sw=sh*conRatio;
+      sx=(imgObj.naturalWidth-sw)/2;
+      sy=0;
+    } else {
+      sw=imgObj.naturalWidth;
+      sh=sw/conRatio;
+      sx=0;
+      sy=(imgObj.naturalHeight-sh)/2;
+    }
+    ctx.drawImage(imgObj,sx,sy,sw,sh,0,0,cvs.width,cvs.height);
+
+    if(isR3Slot && activeFrameShape && activeFrameShape!=='square'){
+      ctx.restore();
+    }
+  };
+  imgObj.src=src;
+}
+function addStamp(id,txt){
+  const el=document.getElementById(id);if(!el)return;
+  const s=document.createElement('span');s.className='stamp-num';s.textContent=txt;
+  el.appendChild(s);
+}
+
+function populateAllThemes(){
+  ['polosan','newspaper','floral','luxury','japan','film','sport','telegram','bandargrisse','alunalun','yogya','surabaya','bandung','aboutyou','myfriends','r3bucin','r3friends','r3free'].forEach(t=>populateTheme(t));
+}
+
+function populateTheme(t){
+  const d=getDate();
+  const [p1,p2,p3]=[capturedImages[0]||null,capturedImages[1]||null,capturedImages[2]||null];
+
+  if(t==='polosan'){
+    document.getElementById('po-tanggal').textContent=d;
+    if(p1)setImg('po-p1',p1);
+  }
+  if(t==='newspaper'){
+    document.getElementById('np-tanggal').textContent=d;
+    if(p1)setImg('np-main',p1);
+    if(p2){setImg('np-sm1',p2);addStamp('np-sm1','01');}
+    if(p3){setImg('np-sm2',p3);addStamp('np-sm2','02');}
+  }
+  if(t==='floral'){
+    document.getElementById('fl-tanggal').textContent=d;
+    if(p1)setImg('fl-main',p1,'sepia(20%) contrast(1.05)');
+    if(p2)setImg('fl-sm1',p2,'sepia(20%) contrast(1.05)');
+    if(p3)setImg('fl-sm2',p3,'sepia(20%) contrast(1.05)');
+  }
+  if(t==='luxury'){
+    document.getElementById('lx-tanggal').textContent=d;
+    if(p1)setImg('lx-main',p1,'sepia(15%) contrast(1.1) brightness(.95)');
+    if(p2)setImg('lx-sm1',p2,'sepia(15%) contrast(1.1) brightness(.9)');
+    if(p3)setImg('lx-sm2',p3,'sepia(15%) contrast(1.1) brightness(.9)');
+  }
+  if(t==='japan'){
+    document.getElementById('jp-tanggal').textContent=d;
+    if(p1)setImg('jp-main',p1);
+    if(p2)setImg('jp-sm1',p2);
+    if(p3)setImg('jp-sm2',p3);
+  }
+  if(t==='film'){
+    document.getElementById('film-tanggal').textContent=d;
+    if(p1)setImg('film-p1',p1);
+    if(p2)setImg('film-p2',p2);
+    if(p3)setImg('film-p3',p3);
+  }
+  if(t==='sport'){
+    document.getElementById('sp-tanggal').textContent=d;
+    if(p1)setImg('sp-main',p1);
+    if(p2)setImg('sp-sm1',p2);
+    if(p3)setImg('sp-sm2',p3);
+  }
+  if(t==='telegram'){
+    document.getElementById('tg-tanggal').textContent=d;
+    if(p1)setImg('tg-main',p1,'grayscale(30%) contrast(1.1)');
+    if(p2)setImg('tg-sm1',p2,'grayscale(20%) contrast(1.05)');
+    if(p3)setImg('tg-sm2',p3,'grayscale(20%) contrast(1.05)');
+  }
+  if(t==='bandargrisse'){
+    document.getElementById('bg-tanggal').textContent=d;
+    if(p1)setImg('bg-main',p1,'sepia(20%) contrast(1.05)');
+    if(p2)setImg('bg-sm1',p2,'sepia(20%) contrast(1.05)');
+    if(p3)setImg('bg-sm2',p3,'sepia(20%) contrast(1.05)');
+  }
+  if(t==='alunalun'){
+    document.getElementById('aa-tanggal').textContent=d;
+    if(p1)setImg('aa-main',p1,'sepia(15%) contrast(1.08)');
+    if(p2)setImg('aa-sm1',p2,'sepia(15%) contrast(1.05)');
+    if(p3)setImg('aa-sm2',p3,'sepia(15%) contrast(1.05)');
+  }
+  if(t==='yogya'){
+    document.getElementById('yo-tanggal').textContent=d;
+    if(p1)setImg('yo-main',p1,'sepia(18%) contrast(1.06)');
+    if(p2)setImg('yo-sm1',p2,'sepia(18%) contrast(1.05)');
+    if(p3)setImg('yo-sm2',p3,'sepia(18%) contrast(1.05)');
+  }
+  if(t==='surabaya'){
+    document.getElementById('su-tanggal').textContent=d;
+    if(p1)setImg('su-main',p1,'sepia(12%) contrast(1.08)');
+    if(p2)setImg('su-sm1',p2,'sepia(12%) contrast(1.05)');
+    if(p3)setImg('su-sm2',p3,'sepia(12%) contrast(1.05)');
+  }
+  if(t==='bandung'){
+    document.getElementById('bd-tanggal').textContent=d;
+    if(p1)setImg('bd-main',p1,'sepia(10%) contrast(1.06)');
+    if(p2)setImg('bd-sm1',p2,'sepia(10%) contrast(1.05)');
+    if(p3)setImg('bd-sm2',p3,'sepia(10%) contrast(1.05)');
+  }
+  if(t==='aboutyou'){
+    document.getElementById('ay-tanggal').textContent=d;
+    if(p1)setImg('ay-main',p1,'sepia(25%) contrast(1.05) brightness(.98)');
+    if(p2)setImg('ay-sm1',p2,'sepia(30%) contrast(1.05)');
+    if(p3)setImg('ay-sm2',p3,'sepia(22%) contrast(1.05)');
+  }
+  if(t==='myfriends'){
+    document.getElementById('mf-tanggal').textContent=d;
+    if(p1)setImg('mf-main',p1,'sepia(10%) contrast(1.08)');
+    if(p2)setImg('mf-sm1',p2,'sepia(10%) contrast(1.06)');
+    if(p3)setImg('mf-sm2',p3,'sepia(10%) contrast(1.06)');
+  }
+  /* ── R3 Bucin ── */
+  if(t==='r3bucin'){
+    if(p1){setImg('r3b-l1',p1);setImg('r3b-r1',p1);}
+    if(p2){setImg('r3b-l2',p2);setImg('r3b-r2',p2);}
+    if(p3){setImg('r3b-l3',p3);setImg('r3b-r3',p3);}
+  }
+  /* ── R3 Friends ── */
+  if(t==='r3friends'){
+    if(p1){setImg('r3f-l1',p1);setImg('r3f-r1',p1);}
+    if(p2){setImg('r3f-l2',p2);setImg('r3f-r2',p2);}
+    if(p3){setImg('r3f-l3',p3);setImg('r3f-r3',p3);}
+  }
+  /* ── R3 Free ── */
+  if(t==='r3free'){
+    if(p1){setImg('r3x-l1',p1);setImg('r3x-r1',p1);}
+    if(p2){setImg('r3x-l2',p2);setImg('r3x-r2',p2);}
+    if(p3){setImg('r3x-l3',p3);setImg('r3x-r3',p3);}
+  }
+
+  document.querySelectorAll('.theme-result').forEach(el=>el.style.display='none');
+  const activeEl=document.getElementById('t-'+activeTheme);
+  if(activeEl) activeEl.style.display='';
+}
+
+/* ══════════════════════════════════
+   DOWNLOAD — render ke ukuran cetak sesungguhnya
+   A4 = 2480px lebar, A3 = 3508px lebar (portrait)
+══════════════════════════════════ */
+function downloadResult(){
+  const btn=document.getElementById('btnDownload');
+  const size=PRINT_SIZES[activeSize];
+  btn.textContent=`… Render ${activeSize.toUpperCase()} (${size.w}×${size.h}px)`;
+  btn.disabled=true;
+
+  const isR3 = activeTheme.startsWith('r3');
+  const doFinalize = (c) => {
+    const finalCanvas=document.createElement('canvas');
+    finalCanvas.width=size.w;
+    finalCanvas.height=size.h;
+    const fctx=finalCanvas.getContext('2d');
+    fctx.imageSmoothingEnabled=true;
+    fctx.imageSmoothingQuality='high';
+    fctx.fillStyle='#ffffff';
+    fctx.fillRect(0,0,size.w,size.h);
+    const scaleX = size.w / c.width;
+    const scaleY = size.h / c.height;
+    const sc  = Math.min(scaleX, scaleY);
+    const drawW  = Math.round(c.width  * sc);
+    const drawH  = Math.round(c.height * sc);
+    const drawX  = Math.round((size.w - drawW) / 2);
+    const drawY  = Math.round((size.h - drawH) / 2);
+    fctx.drawImage(c, drawX, drawY, drawW, drawH);
+    const link=document.createElement('a');
+    const d=new Date();
+    const mn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+    link.download=`GarkevStudio_${activeTheme}_${activeSize.toUpperCase()}_${d.getDate()}${mn[d.getMonth()]}${d.getFullYear()}.jpg`;
+    link.href=finalCanvas.toDataURL('image/jpeg',1.0);
+    link.click();
+    btn.textContent=`✓ Terunduh! (${activeSize.toUpperCase()})`;
+    setTimeout(()=>{btn.innerHTML='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-right:5px"><path d="M8 2 L8 11" stroke-linecap="round"/><path d="M4 8 L8 12 L12 8" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 13 L14 13" stroke-linecap="round"/></svg>Unduh Foto';btn.disabled=false;},3000);
+  };
+
+  if(isR3){
+    // Untuk tema R3: gunakan renderThemeToCanvas agar shape (circle/love/hexagon) ikut ter-render
+    const printDPR = Math.max(1, Math.ceil(size.w / 700));
+    renderThemeToCanvas(activeTheme, capturedImages, printDPR, activeFrameShape||'square')
+      .then(doFinalize)
+      .catch(err=>{btn.textContent='[!] Gagal render';btn.disabled=false;console.error(err);});
+  } else {
+    const el=document.getElementById('t-'+activeTheme);
+    const elWidth=el.offsetWidth||700;
+    const printScale=size.w/elWidth;
+    html2canvas(el,{
+      scale: printScale,
+      useCORS: true,
+      allowTaint: true,
+      logging: false,
+      backgroundColor: null,
+      width: elWidth,
+      height: el.offsetHeight
+    }).then(doFinalize)
+      .catch(err=>{btn.textContent='[!] Gagal render';btn.disabled=false;console.error(err);});
+  }
+}
+
+/* ══════════════════════════════════
+   RESET & HELPERS
+══════════════════════════════════ */
+function resetAll(){
+  allSessions=[];capturedImages=[];currentShot=0;isRunning=false;
+  clearInterval(timerInterval);overlay.classList.remove('active');
+  resetDots();btnStart.disabled=(stream===null);btnReset.style.display='none';
+  document.getElementById('result-section').classList.remove('visible');
+  document.getElementById('post-session-controls').classList.remove('visible');
+  document.getElementById('gallery-section').classList.remove('visible');
+  document.getElementById('camera-panel').style.display='block';
+  document.querySelector('.theme-picker').style.display='flex';
+  document.querySelector('.size-picker').style.display='flex';
+  document.getElementById('session-badge').classList.remove('visible');
+  clearSavedState();
+  setStatus('Siap untuk sesi baru. Tekan Mulai Sesi Foto!');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function setStatus(m){statusMsg.textContent=m;}
+function resetDots(){for(let i=0;i<3;i++)document.getElementById('dot'+i).className='shot-dot';}
+function setDotActive(i){document.getElementById('dot'+i).className='shot-dot active';}
+function setDotDone(i){document.getElementById('dot'+i).className='shot-dot done';}
+
+/* ══════════════════════════════════
+   WHATSAPP
+══════════════════════════════════ */
+function openWAModal(){
+  if(capturedImages.length===0){alert('[!] Belum ada foto. Ambil foto dulu!');return;}
+  waGalleryTarget=null;
+  const isR3=activeTheme.startsWith('r3');
+  if(isR3){
+    renderThemeToCanvas(activeTheme,capturedImages,1,activeFrameShape||'square')
+      .then(cvs=>{document.getElementById('wa-preview-img').src=cvs.toDataURL('image/jpeg',0.7);});
+  } else {
+    const el=document.getElementById('t-'+activeTheme);
+    html2canvas(el,{scale:1,useCORS:true,allowTaint:true,logging:false,backgroundColor:'#ffffff'})
+      .then(cvs=>{document.getElementById('wa-preview-img').src=cvs.toDataURL('image/jpeg',0.7);});
+  }
+  document.getElementById('wa-modal').classList.add('open');
+  document.getElementById('wa-nomor').value='';
+  document.getElementById('wa-status').textContent='';
+  document.getElementById('btn-wa-kirim').disabled=false;
+  document.getElementById('btn-wa-kirim').textContent='Unduh & Buka WA';
+  setTimeout(()=>document.getElementById('wa-nomor').focus(),200);
+}
+function closeWAModal(){document.getElementById('wa-modal').classList.remove('open');}
+document.getElementById('wa-modal').addEventListener('click',function(e){if(e.target===this)closeWAModal();});
+
+function formatNomorWA(nomor){
+  nomor=nomor.replace(/[\s\-().+]/g,'');
+  if(nomor.startsWith('0'))nomor='62'+nomor.slice(1);
+  return nomor;
+}
+
+async function kirimWA(){
+  const nomorRaw=document.getElementById('wa-nomor').value.trim();
+  if(!nomorRaw){document.getElementById('wa-status').textContent='[!] Masukkan nomor WhatsApp tujuan dulu.';document.getElementById('wa-nomor').focus();return;}
+  const nomor=formatNomorWA(nomorRaw);
+  if(!/^62\d{8,14}$/.test(nomor)){document.getElementById('wa-status').textContent='[!] Nomor tidak valid. Contoh: 08123456789';return;}
+
+  const btn=document.getElementById('btn-wa-kirim');
+  btn.disabled=true;btn.textContent='… Memproses';
+  document.getElementById('wa-status').textContent='Merender foto…';
+
+  try{
+    let dataUrl;
+    const mn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+    const d=new Date();
+    let namaFile;
+
+    if(waGalleryTarget){
+      // Dari kartu galeri
+      const {idx,sess}=waGalleryTarget;
+      namaFile=`GarkevStudio_Sesi${idx+1}_${d.getDate()}${mn[d.getMonth()]}${d.getFullYear()}.jpg`;
+      if(sess.theme==='polosan'){
+        dataUrl=sess.images[0];
+      } else {
+        const size=PRINT_SIZES[sess.size]||PRINT_SIZES['a3'];
+        const printScale=Math.ceil(size.w/700);
+        const cvs=await renderThemeToCanvas(sess.theme,sess.images,printScale,sess.frameShape||'square');
+        const fc=document.createElement('canvas');
+        fc.width=size.w;fc.height=size.h;
+        const fctx=fc.getContext('2d');
+        fctx.imageSmoothingEnabled=true;fctx.imageSmoothingQuality='high';
+        fctx.fillStyle='#ffffff';fctx.fillRect(0,0,size.w,size.h);
+        const sc=Math.min(size.w/cvs.width,size.h/cvs.height);
+        const dw=Math.round(cvs.width*sc),dh=Math.round(cvs.height*sc);
+        fctx.drawImage(cvs,Math.round((size.w-dw)/2),Math.round((size.h-dh)/2),dw,dh);
+        dataUrl=fc.toDataURL('image/jpeg',1.0);
+      }
+    } else {
+      // Dari preview aktif
+      namaFile=`GarkevStudio_${activeTheme}_${activeSize.toUpperCase()}_${d.getDate()}${mn[d.getMonth()]}${d.getFullYear()}.jpg`;
+      const size=PRINT_SIZES[activeSize];
+      let cvs;
+      if(activeTheme.startsWith('r3')){
+        const printDPR=Math.max(1,Math.ceil(size.w/700));
+        cvs=await renderThemeToCanvas(activeTheme,capturedImages,printDPR,activeFrameShape||'square');
+      } else {
+        const el=document.getElementById('t-'+activeTheme);
+        const elWidth=el.offsetWidth||700;
+        const printScale=size.w/elWidth;
+        const prev=el.style.transform;el.style.transform='none';
+        cvs=await html2canvas(el,{scale:printScale,useCORS:true,allowTaint:true,logging:false,backgroundColor:'#ffffff',width:elWidth,height:el.offsetHeight});
+        el.style.transform=prev;
+      }
+      const fc=document.createElement('canvas');
+      fc.width=size.w;fc.height=size.h;
+      const fctx=fc.getContext('2d');
+      fctx.imageSmoothingEnabled=true;fctx.imageSmoothingQuality='high';
+      fctx.fillStyle='#ffffff';fctx.fillRect(0,0,size.w,size.h);
+      const sc=Math.min(size.w/cvs.width,size.h/cvs.height);
+      const dw=Math.round(cvs.width*sc),dh=Math.round(cvs.height*sc);
+      fctx.drawImage(cvs,Math.round((size.w-dw)/2),Math.round((size.h-dh)/2),dw,dh);
+      dataUrl=fc.toDataURL('image/jpeg',1.0);
+    }
+
+    document.getElementById('wa-status').textContent='↓ Mengunduh foto…';
+    const link=document.createElement('a');link.download=namaFile;link.href=dataUrl;link.click();
+    document.getElementById('wa-status').textContent='✓ Foto diunduh! Membuka WhatsApp…';
+    await new Promise(r=>setTimeout(r,800));
+    const pesan=encodeURIComponent(`Halo!\nBerikut foto dari *GarkevStudio Photobox*\n_(cek file yang baru terunduh di galeri/folder Unduhan Anda)_\n\nGresik Kota Baru · Jawa Timur\n@garkevstudio`);
+    window.open(`https://wa.me/${nomor}?text=${pesan}`,'_blank');
+    document.getElementById('wa-status').innerHTML=`<span style="color:#25d366;">✓ WhatsApp terbuka!</span><br><span style="font-size:9px;color:#666;">Di WA: tekan lampiran → pilih foto yang baru terunduh → kirim.</span>`;
+    btn.textContent='✓ Selesai';
+    setTimeout(()=>{btn.disabled=false;btn.textContent='Unduh & Buka WA Lagi';},3000);
+  }catch(err){
+    document.getElementById('wa-status').textContent='[!] Gagal: '+err.message;
+    btn.disabled=false;btn.textContent='Unduh & Buka WA';
+  }
+}
+
+/* ══════════════════════════════════
+   INIT
+══════════════════════════════════ */
+(function(){
+  const d=new Date();
+  const mn=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const ds=`${d.getDate()} ${mn[d.getMonth()]} ${d.getFullYear()}`;
+  ['po-tanggal','np-tanggal','fl-tanggal','lx-tanggal','jp-tanggal','film-tanggal','sp-tanggal','tg-tanggal','bg-tanggal','aa-tanggal','yo-tanggal','su-tanggal','bd-tanggal','ay-tanggal','mf-tanggal'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.textContent=ds;
+  });
+
+  /* Pulihkan state dari sessionStorage */
+  try{
+    const savedTheme=sessionStorage.getItem('gs_theme');
+    if(savedTheme){
+      activeTheme=savedTheme;
+      document.querySelectorAll('.theme-btn').forEach(btn=>{
+        const match=btn.getAttribute('onclick')&&btn.getAttribute('onclick').includes("'"+savedTheme+"'");
+        btn.classList.toggle('active',!!match);
+      });
+    }
+    updateDotsDisplay();
+
+    const savedSize=sessionStorage.getItem('gs_size');
+    if(savedSize && PRINT_SIZES[savedSize]){
+      activeSize=savedSize;
+      document.querySelectorAll('.size-btn').forEach(btn=>{
+        const isMatch=btn.id==='size'+savedSize.toUpperCase();
+        btn.classList.toggle('active',isMatch);
+      });
+      const badge=document.getElementById('size-badge-label');
+      if(badge) badge.textContent='Ukuran: '+savedSize.toUpperCase();
+    }
+
+    const savedImages=sessionStorage.getItem('gs_images');
+    const hasResult=sessionStorage.getItem('gs_hasResult');
+    const savedSessions=sessionStorage.getItem('gs_sessions');
+    if(savedSessions){
+      allSessions=JSON.parse(savedSessions);
+      updateSessionBadge();
+      // Pulihkan foto sesi terakhir ke capturedImages
+      if(allSessions.length>0){
+        capturedImages=[...allSessions[allSessions.length-1].images];
+        populateAllThemes();
+        document.getElementById('result-section').classList.add('visible');
+        document.getElementById('post-session-controls').classList.add('visible');
+        btnReset.style.display='none';
+        setStatus(`★ ${allSessions.length} sesi dipulihkan. Lanjut foto atau tekan Selesai & Lihat Semua.`);
+      }
+    } else {
+      // tampilkan tema awal
+      document.querySelectorAll('.theme-result').forEach(el=>el.style.display='none');
+      const initEl=document.getElementById('t-'+activeTheme);
+      if(initEl) initEl.style.display='';
+    }
+  }catch(e){
+    document.querySelectorAll('.theme-result').forEach(el=>el.style.display='none');
+    const initEl=document.getElementById('t-'+activeTheme);
+    if(initEl) initEl.style.display='';
+  }
+})();
+</script>
+</body>
+</html>
