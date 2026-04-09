@@ -297,7 +297,7 @@ body{
 .aa-headline{font-family:'Playfair Display',serif;font-size:56px;font-weight:900;line-height:.92;font-style:italic;flex:1;}
 .aa-headline-aside{width:160px;flex-shrink:0;font-size:7.8px;line-height:1.6;text-align:justify;color:#4a4020;padding-left:10px;border-left:1px solid #18140a;}
 /* Foto utama lebar penuh */
-.aa-photo-main{width:100%;height:380px;border:1.5px solid #18140a;overflow:hidden;margin-bottom:0;position:relative;}
+.aa-photo-main{width:100%;height:300px;border:1.5px solid #18140a;overflow:hidden;margin-bottom:0;position:relative;}
 .aa-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(15%) contrast(1.08);}
 /* Foto caption bar */
 .aa-caption-bar{background:#18140a;color:#faf5ec;font-size:7.5px;font-style:italic;padding:3px 10px;letter-spacing:.05em;margin-bottom:8px;}
@@ -934,14 +934,14 @@ body{
 .mf-photo-main img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(10%) contrast(1.08);}
 /* Caption bar hitam */
 .mf-caption-bar{background:#0c0a06;color:#f3ede0;font-size:7.5px;font-style:italic;padding:3px 10px;letter-spacing:.06em;margin-bottom:8px;}
-/* Split: 2 foto kecil kiri & kanan + teks tengah */
-.mf-split{display:grid;grid-template-columns:1fr 1.4fr 1fr;border:1.5px solid #0c0a06;margin-bottom:8px;}
-.mf-photo-sm{height:170px;background:#ddd;overflow:hidden;position:relative;border-right:1px solid #0c0a06;}
+/* Split: 2 foto persegi panjang (landscape) berdampingan */
+.mf-split{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #0c0a06;margin-bottom:8px;}
+.mf-photo-sm{height:200px;background:#ddd;overflow:hidden;position:relative;border-right:1px solid #0c0a06;}
 .mf-photo-sm:last-child{border-right:none;}
 .mf-photo-sm img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(10%) contrast(1.06);}
 .mf-photo-sm-num{position:absolute;bottom:4px;right:6px;font-family:'Playfair Display',serif;font-size:14px;font-weight:700;color:rgba(12,10,6,.2);}
-/* Kolom teks tengah */
-.mf-mid-col{padding:10px 12px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:5px;background:rgba(255,255,255,.25);}
+/* Kolom teks tengah — disembunyikan karena layout 2 foto */
+.mf-mid-col{display:none;}
 .mf-mid-col .mf-studio{font-family:'UnifrakturMaguntia',cursive;font-size:22px;color:#0c0a06;line-height:1;}
 .mf-mid-col p{font-size:7.5px;line-height:1.65;color:#3a3020;text-align:justify;}
 .mf-mid-col .mf-rule{width:60%;height:1px;background:#0c0a06;margin:2px auto;opacity:.3;}
